@@ -80,6 +80,6 @@ def create_app(config_class=Config):
 
     @app.route("/")
     def index():
-        return render_template("base.html")
+        return render_template("index.html")
 
     return app
