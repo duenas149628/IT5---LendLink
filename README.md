@@ -153,9 +153,11 @@ Apply available migrations:
 python -m flask --app run.py db upgrade
 ```
 
+After the upgrade, run `python -m flask --app run.py db current` again. The expected revision is `9a41c7e2d5b8`, which adds a unique submission key to prevent repeated payment form submissions from recording the same payment twice.
+
 ### Important: MySQL Trigger Privileges
 
-The latest migration creates a MySQL trigger that prevents deletion of original payment records.
+The database integrity migration (`da045dd63302`) creates a MySQL trigger that prevents deletion of original payment records.
 
 When binary logging is enabled and `log_bin_trust_function_creators` is OFF, MySQL may reject trigger creation by the restricted application account.
 
@@ -224,6 +226,16 @@ python run.py
 
 The development server will display its local address in the terminal.
 
+Borrowers register at `/register`. Lenders register at `/register/lender` and must be approved by a platform administrator before they can use lender operations.
+
+Create a platform administrator from the project root:
+
+```powershell
+python -m flask --app run.py create-admin
+```
+
+See [Authentication](docs/authentication.md) for account setup details.
+
 ## 9. Run Tests
 
 Install pytest if it is not already installed:
@@ -242,7 +254,7 @@ python -m pytest -v
 
 The database enforces integrity rules including:
 
-- User roles are limited to borrower and owner.
+- User roles are borrower (`borrower`), lender owner (`owner`), and platform administrator (`admin`).
 - Loan principal and term must be positive.
 - Monthly interest rates cannot be negative.
 - Installment amounts and statuses must be valid.
