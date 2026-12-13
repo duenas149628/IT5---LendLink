@@ -150,6 +150,18 @@ def record(loan_id):
         flash("Payments can only be recorded for active loans.", "warning")
         return redirect(url_for("payments.loan_detail", loan_id=loan_id))
 
+    installment = None
+    if not form.is_submitted():
+        # Match the allocation order in record_payment, including overdue balances.
+        installment = min(
+            (item for item in loan.installments if item.amount_paid < item.amount_due),
+            key=lambda item: (item.due_date, item.installment_number),
+            default=None,
+        )
+        if installment is not None:
+            form.amount.data = installment.amount_due - installment.amount_paid
+        form.payment_date.data = ph_today()
+
     if form.is_submitted() and (
         form.csrf_token.errors or form.submission_token.errors
     ):
@@ -165,6 +177,7 @@ def record(loan_id):
         "payments/record.html",
         loan=loan,
         form=form,
+        installment=installment,
     ), 400 if form.is_submitted() else 200
 
 

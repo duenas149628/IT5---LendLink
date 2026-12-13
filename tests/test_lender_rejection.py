@@ -108,7 +108,7 @@ def test_owner_cannot_reject_other_lenders_application(
 
 def test_borrower_cannot_reject(app, session, records, loans):
     client = signed_in(app, records["borrower"])
-    token = form_token(client, "/")
+    token = form_token(client, "/borrower/")
 
     response = client.post(
         reject_path(loans["mine"]),

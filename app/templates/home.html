@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="landing mx-auto text-center">
+    <h1>Welcome to LendLink</h1>
+    <p class="intro">LendLink connects lenders and borrowers in one place to manage loan applications, offers, and repayments.</p>
+    <div class="roles">
+        {% for role, registration, description in [
+            ('lender', 'auth.register_lender', 'Publish loan offers, review applications, and record payments.'),
+            ('borrower', 'auth.register', 'Compare loan offers, apply online, and track your repayments.')
+        ] %}
+        <article class="role-card {{ role }}">
+            {% include "_role_art.html" %}
+            <div class="role-content">
+                <h2>{{ role|capitalize }}</h2>
+                <p>{{ description }}</p>
+                <a class="btn register" href="{{ url_for(registration) }}">Register as a {{ role }}</a>
+                <a class="signin" href="{{ url_for('auth.login', role=role) }}">Log in as a {{ role }} <span aria-hidden="true">→</span></a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

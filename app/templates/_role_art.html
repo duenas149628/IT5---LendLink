@@ -1,0 +1,25 @@
+<svg viewBox="0 0 440 145" aria-hidden="true" fill="none">
+    <circle cx="220" cy="110" r="99" fill="currentColor" opacity=".08"/>
+    <path d="M0 120Q85 63 186 110T440 77V145H0Z" fill="currentColor" opacity=".09"/>
+    <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M116 54v12m-6-6h12m194-19v14m-7-7h14M107 98h6m219-5h8" opacity=".55"/>
+        {% if role == 'lender' %}
+        <path d="M163 58h114v61H163Z" fill="white"/>
+        <path d="M154 55l66-30 66 30v6H154Z" fill="currentColor"/>
+        <circle cx="220" cy="46" r="6" fill="white"/>
+        <path d="M177 69v37m28-37v37m30-37v37m28-37v37" stroke-width="10"/>
+        <path d="M158 113h124v7H158zM151 120h138v6H151z" fill="white"/>
+        {% else %}
+        <rect x="155" y="46" width="130" height="76" rx="11" fill="currentColor"/>
+        <g transform="rotate(-13 218 63)">
+            <rect x="172" y="33" width="99" height="56" rx="7" fill="white"/>
+            <path d="M173 47h97" stroke-width="8"/>
+        </g>
+        <rect x="155" y="62" width="134" height="64" rx="10" fill="white"/>
+        <path d="M292 83h-24a11 11 0 0 0 0 22h24Z" fill="currentColor"/>
+        <circle cx="269" cy="94" r="4" fill="white"/>
+        {% endif %}
+        <circle cx="{{ 285 if role == 'lender' else 154 }}" cy="107" r="21" fill="#ffda78" stroke="#bd7713"/>
+    </g>
+    <text x="{{ 285 if role == 'lender' else 154 }}" y="115" text-anchor="middle" fill="#87510b" font-size="24" font-weight="700">₱</text>
+</svg>

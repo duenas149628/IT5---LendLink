@@ -4,48 +4,74 @@
 {% block title %}Lender dashboard | LendLink{% endblock %}
 
 {% block content %}
-<h1 class="h2 mb-4">{{ 'Lender dashboard' if has_approved_lender else 'Registration status' }}</h1>
-
+<div class="account-view mx-auto{% if has_approved_lender %} portfolio{% endif %}">
+<h1 class="account-label">{{ 'Lender dashboard' if has_approved_lender else 'Registration status' }}</h1>
 {% for lender in lenders %}
-    <section class="card shadow-sm mb-3">
-        <div class="card-body">
-            <h2 class="h5">{{ lender.name }}</h2>
-            <p><strong>Status:</strong> {{ lender.status | title }}</p>
-            <p>{{ lender.description or "No description provided." }}</p>
-
-            {% if lender.status == 'rejected' %}
-                <p><strong>Rejection reason:</strong> {{ lender.rejection_reason }}</p>
-            {% elif lender.status == 'pending' %}
-                <p>Your registration is awaiting administrator review.</p>
-            {% endif %}
-
-            {% if lender.status == 'approved' %}
-            <div class="d-flex flex-wrap gap-2">
-                <a
-                    class="btn btn-outline-primary"
-                    href="{{ url_for('lender.profile', lender_id=lender.id) }}"
-                >
-                    Manage profile
-                </a>
-
-                <a
-                    class="btn btn-outline-primary"
-                    href="{{ url_for('lender.offerings', lender_id=lender.id) }}"
-                >
-                    Manage loan offerings
-                </a>
-
-                <a
-                    class="btn btn-primary"
-                    href="{{ url_for('lender.applications', lender_id=lender.id) }}"
-                >
-                    View applications
-                </a>
+    {% if lender.id in portfolios %}
+        {% with portfolio=portfolios[lender.id] %}
+            {% include "lender/_portfolio.html" %}
+        {% endwith %}
+    {% else %}
+    <section class="account-panel mb-4">
+        <div class="account-banner">
+            <div class="d-flex align-items-center flex-wrap gap-3 mb-3">
+                <h2 class="mb-0">{{ lender.name }}</h2>
+                <span class="review-state {{ lender.status }}">{{ lender.status | title }}</span>
             </div>
+            <p class="mb-0">{{ lender.description or "No description provided." }}</p>
+        </div>
+        <div class="account-details">
+            {% if lender.status == 'pending' %}
+                <div class="d-flex gap-3 align-items-start">
+                    <svg width="36" height="36" class="flex-shrink-0 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 6v6l4 2" stroke-linecap="round"/>
+                    </svg>
+                    <div>
+                        <h3 class="h5 fw-bold" role="status">
+                            {% if checked_id == lender.id %}
+                                Your registration is still pending administrator approval.
+                            {% else %}
+                                Awaiting administrator review
+                            {% endif %}
+                        </h3>
+                        <p>We received your lender registration. Once an administrator approves it, you can publish loan offers and review applications.</p>
+                        <form action="{{ url_for('lender.dashboard') }}" method="get" class="status-check">
+                            <input type="hidden" name="check" value="{{ lender.id }}">
+                            <button type="submit" class="btn btn-primary" aria-live="polite">
+                                <span>Check status</span>
+                                <span hidden><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Checking status…</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% elif lender.status == 'rejected' %}
+                <h3 class="h5 fw-bold">Rejection reason:</h3>
+                <p class="mb-0">{{ lender.rejection_reason }}</p>
+            {% endif %}
+            {% if checked_id == lender.id or lender.status == 'pending' %}
+                <small class="d-block text-secondary mt-3">Last checked:
+                    <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%b %d, %Y at %I:%M:%S %p') }} PHT</time>
+                </small>
             {% endif %}
         </div>
     </section>
+    {% endif %}
 {% else %}
     <p>No lender profiles are associated with your account.</p>
 {% endfor %}
+</div>
+<script>
+    for (const form of document.querySelectorAll('.status-check')) {
+        const button = form.querySelector('button');
+        const [idle, loading] = button.children;
+        function setChecking(checking) {
+            button.disabled = checking;
+            idle.hidden = checking;
+            loading.hidden = !checking;
+        }
+        form.addEventListener('submit', () => setChecking(true));
+        window.addEventListener('pageshow', () => setChecking(false));
+    }
+</script>
 {% endblock %}

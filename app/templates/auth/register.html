@@ -1,57 +1,15 @@
-{% extends "base.html" %}
-
-{% block title %}Create account | LendLink{% endblock %}
-
-{% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h3 mb-4">Create a borrower account</h1>
-                <form method="post">
-                    {{ form.hidden_tag() }}
-                    <div class="row">
-                        <div class="col-sm-6 mb-3">
-                            {{ form.first_name.label(class="form-label") }}
-                            {{ form.first_name(class="form-control", autocomplete="given-name") }}
-                            {% for error in form.first_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                        </div>
-                        <div class="col-sm-6 mb-3">
-                            {{ form.last_name.label(class="form-label") }}
-                            {{ form.last_name(class="form-control", autocomplete="family-name") }}
-                            {% for error in form.last_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        {{ form.email.label(class="form-label") }}
-                        {{ form.email(class="form-control", autocomplete="email") }}
-                        {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.phone.label(class="form-label") }}
-                        {{ form.phone(class="form-control", autocomplete="tel") }}
-                        {% for error in form.phone.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.address.label(class="form-label") }}
-                        {{ form.address(class="form-control", autocomplete="street-address") }}
-                        {% for error in form.address.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.password.label(class="form-label") }}
-                        {{ form.password(class="form-control", autocomplete="new-password") }}
-                        {% for error in form.password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.confirm_password.label(class="form-label") }}
-                        {{ form.confirm_password(class="form-control", autocomplete="new-password") }}
-                        {% for error in form.confirm_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                    </div>
-                    {{ form.submit(class="btn btn-primary w-100") }}
-                </form>
-                <p class="mt-3 mb-0 text-center">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
-            </div>
-        </div>
+{% extends "auth/_layout.html" %}
+{% set heading = 'Create a borrower account' %}
+{% set role = 'borrower' %}
+{% set signup = true %}
+{% block fields %}
+    <h2>Personal information</h2>
+    <div class="auth-pair">
+        {{ field(form.first_name, autocomplete="given-name") }}
+        {{ field(form.last_name, autocomplete="family-name") }}
     </div>
-</div>
+    {{ field(form.phone, autocomplete="tel", placeholder="Optional") }}
+    {{ field(form.address, autocomplete="street-address", placeholder="Optional") }}
+    <h2>Account details</h2>
+    {{ field(form.email, autocomplete="email") }}
 {% endblock %}

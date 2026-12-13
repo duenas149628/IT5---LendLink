@@ -1,187 +1,63 @@
-
 {% extends "base.html" %}
-
+{% from "_dashboard.html" import icon, metrics %}
 {% block title %}Borrower Dashboard | LendLink{% endblock %}
 
 {% block content %}
-
-<div class="container py-4">
-
-    <h1 class="mb-3">Borrower Dashboard</h1>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <h4>
-                Welcome, {{ profile.first_name }} {{ profile.last_name }}!
-            </h4>
-
-            <p class="text-muted mb-0">
-                Manage your loans, track your applications,
-                and monitor your repayments.
-            </p>
-        </div>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2 mb-4">
-
-        <a href="{{ url_for('borrower.available_lenders') }}"
-           class="btn btn-primary">
-            Browse Available Lenders
-        </a>
-
-        <a href="{{ url_for('borrower.available_offerings') }}"
-           class="btn btn-outline-primary">
-            Browse Loan Offerings
-        </a>
-        <a href="{{ url_for('borrower.my_applications') }}"
-   class="btn btn-outline-primary">
-    My Applications
-</a>
-
-    </div>
-
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">My Profile</h5>
-        </div>
-
-        <div class="card-body">
-
-            <div class="row g-3">
-
-                <div class="col-md-6">
-                    <strong>Full Name</strong>
-                    <p class="mb-0">
-                        {{ profile.first_name }} {{ profile.last_name }}
-                    </p>
-                </div>
-
-                <div class="col-md-6">
-                    <strong>Email Address</strong>
-                    <p class="mb-0">
-                        {{ current_user.email }}
-                    </p>
-                </div>
-
-                <div class="col-md-6">
-                    <strong>Phone Number</strong>
-                    <p class="mb-0">
-                        {{ profile.phone or "Not provided" }}
-                    </p>
-                </div>
-
-                <div class="col-md-6">
-                    <strong>Address</strong>
-                    <p class="mb-0">
-                        {{ profile.address or "Not provided" }}
-                    </p>
-                </div>
-
-                <div class="col-md-6">
-                    <strong>Account Role</strong>
-                    <p class="mb-0">Borrower</p>
-                </div>
-
-                <div class="col-md-6">
-                    <strong>Account Status</strong>
-                    <p class="mb-0">
-                        <span class="badge bg-success">Active</span>
-                    </p>
-                </div>
-
+<div class="account-view portfolio mx-auto">
+    <h1 class="account-label">Borrower Dashboard</h1>
+    <div class="business">
+        <header class="business-head borrower-head">
+            <div>
+                <span class="business-state">✓ Active borrower</span>
+                <h2>Welcome, {{ profile.first_name }} {{ profile.last_name }}!</h2>
+                {% if active_loan_count or pending_count %}
+                    <p>Check your application status and repayment schedule.</p>
+                {% else %}
+                    <p>Compare loan amounts, rates, and repayment terms before you apply.</p>
+                {% endif %}
             </div>
-
-        </div>
-
-    </div>
-
-
-    <h4 class="mb-3">Financial Overview</h4>
-
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Active Loans</h6>
-                    <h3 class="text-primary mb-0">
-                        {{ active_loan_count }}
-                    </h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Pending Applications</h6>
-                    <h3 class="mb-0">
-                        {{ pending_count }}
-                    </h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Outstanding Balance</h6>
-                    <h3 class="text-primary mb-0">
-                        ₱{{ "{:,.2f}".format(outstanding_balance) }}
-                    </h3>
-                    <small class="text-muted">Active loans only</small>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Overdue Installments</h6>
-                    <h3 class="text-danger mb-0">
-                        {{ overdue_installment_count }}
-                    </h3>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    {% if active_loan_count == 0 and pending_count == 0 %}
-        <div class="alert alert-info">
-            You currently have no active loans or pending applications.
-            <a href="{{ url_for('borrower.my_applications') }}"
-               class="alert-link">View your application history</a>
-            or browse available loan offerings.
-        </div>
-    {% endif %}
-
-    <h4 class="mb-3">Loan Warnings</h4>
-
-    {% if warnings %}
-
-        <div class="alert alert-warning">
-            <ul class="mb-2">
-                {% for warning in warnings %}
-                    <li>{{ warning }}</li>
+            {% if active_loan_count or pending_count %}
+                <a class="btn btn-light" href="{{ url_for('borrower.my_applications') }}">My Applications →</a>
+            {% else %}
+                <a class="btn btn-light" href="{{ url_for('borrower.available_offerings') }}">Browse Loan Offerings →</a>
+            {% endif %}
+        </header>
+        {{ metrics([
+            ('active', 'Active Loans', active_loan_count),
+            ('pending', 'Pending Applications', pending_count),
+            ('offers', 'Outstanding Balance', '₱{:,.2f}'.format(outstanding_balance)),
+            ('alert', 'Overdue Installments', overdue_installment_count)
+        ], 'Financial Overview') }}
+        <div class="portfolio-body">
+            <section>
+                <h3 class="mb-3">Loan Warnings</h3>
+                {% if warnings %}
+                    <div class="alert alert-warning">
+                        <ul class="mb-2">{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+                        <small>These warnings do not prevent you from submitting a new loan application.</small>
+                    </div>
+                {% else %}
+                    <p class="loan-clear">{{ icon('completed') }} No active loan or overdue installment warnings.</p>
+                {% endif %}
+                <h3 class="mb-3">My Profile</h3>
+                <dl class="profile-details">
+                    {% for label, value in [('Full Name', profile.first_name ~ ' ' ~ profile.last_name),
+                        ('Email Address', current_user.email), ('Phone Number', profile.phone),
+                        ('Address', profile.address), ('Account Role', 'Borrower'), ('Account Status', 'Active')] %}
+                        <div><dt>{{ label }}</dt><dd>{{ value or 'Not provided' }}</dd></div>
+                    {% endfor %}
+                </dl>
+            </section>
+            <section>
+                <h3 class="mb-3">Quick actions</h3>
+                {% for key, label, endpoint in [('applications', 'My Applications', 'borrower.my_applications'),
+                    ('offers', 'Browse Loan Offerings', 'borrower.available_offerings'),
+                    ('profile', 'Browse Available Lenders', 'borrower.available_lenders')] %}
+                    <a class="portfolio-link" href="{{ url_for(endpoint) }}">{{ icon(key) }} {{ label }} <span class="ms-auto">→</span></a>
                 {% endfor %}
-            </ul>
-
-            <small>
-                These warnings do not prevent you from
-                submitting a new loan application.
-            </small>
+                <small class="d-block text-secondary">The outstanding balance includes active loans only.</small>
+            </section>
         </div>
-
-    {% else %}
-
-        <div class="alert alert-success">
-            No active loan or overdue installment warnings.
-        </div>
-
-    {% endif %}
-
+    </div>
 </div>
-
 {% endblock %}

@@ -63,7 +63,7 @@ def create_lender(app, owner_id, name, status):
 
 
 def login(client, email, password=PASSWORD):
-    response = client.get("/login")
+    response = client.get("/admin/login")
 
     match = re.search(
         rb'name="csrf_token"[^>]*value="([^"]+)"',
@@ -73,7 +73,7 @@ def login(client, email, password=PASSWORD):
     assert match is not None
 
     return client.post(
-        "/login",
+        "/admin/login",
         data={
             "email": email,
             "password": password,
@@ -95,7 +95,7 @@ def test_anonymous_admin_access_redirects_to_login(app):
     response = client.get("/admin/")
 
     assert response.status_code == 302
-    assert response.headers["Location"].startswith("/login")
+    assert response.headers["Location"].startswith("/admin/login")
 
 
 def test_admin_login_redirects_to_admin_dashboard(app):
@@ -115,6 +115,7 @@ def test_admin_login_redirects_to_admin_dashboard(app):
 
     assert dashboard.status_code == 200
     assert b"Administrator dashboard" in dashboard.data
+    assert b'class="navbar-brand fw-bold" href="/admin/"' in dashboard.data
 
 
 @pytest.mark.parametrize(
@@ -315,9 +316,9 @@ def test_admin_dashboard_summary_counts(app):
     for label, count in expected_counts.items():
         pattern = (
             re.escape(label.encode())
-            + rb"</h2>\s*<p[^>]*>\s*"
+            + rb"</dt>\s*<dd>\s*"
             + str(count).encode()
-            + rb"\s*</p>"
+            + rb"\s*</dd>"
         )
 
         assert re.search(pattern, response.data), label
@@ -355,7 +356,7 @@ def test_admin_cannot_access_operational_dashboards(app, path):
 @pytest.mark.parametrize(
     "path",
     [
-        "/login",
+        "/admin/login",
         "/register",
         "/register/lender",
     ],

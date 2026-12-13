@@ -732,7 +732,7 @@ def test_borrower_cannot_modify_offerings(
 
     client = signed_in(app, borrower.id)
 
-    token = form_token(client, "/")
+    token = form_token(client, "/borrower/")
 
     data = valid_form_data()
     data["name"] = "Unauthorized Borrower Update"

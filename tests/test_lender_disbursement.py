@@ -178,7 +178,7 @@ def test_owner_cannot_disburse_other_lenders_loan(app, session, records, loans):
 
 def test_borrower_cannot_disburse(app, session, records, loans):
     client = signed_in(app, records["borrower"])
-    token = form_token(client, "/")
+    token = form_token(client, "/borrower/")
 
     response = client.post(disburse_path(loans["mine"]), data=disbursement_data(token))
 

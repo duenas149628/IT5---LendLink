@@ -48,13 +48,36 @@ def restricted_lender(request, session, active_loan):
     return lender, loan, offering, payment
 
 
+def test_check_status_reads_latest_decision(app, session, active_loan):
+    lender = session.get(Loan, active_loan["loan_id"]).lender
+    lender.status = Lender.STATUS_PENDING
+    session.commit()
+    client = app.test_client()
+    with client.session_transaction() as login:
+        login["_user_id"] = str(lender.owner_user_id)
+    url = f"/owner/?check={lender.id}"
+    assert b"still pending" not in client.get("/owner/").data
+    pending = client.get(url).data
+    assert b"still pending administrator approval" in pending
+    assert b"Last checked:" in pending and b"PHT" in pending
+    for status in (Lender.STATUS_REJECTED, Lender.STATUS_APPROVED):
+        lender.status = status
+        lender.rejection_reason = "Missing document" if status == Lender.STATUS_REJECTED else None
+        session.commit()
+        result = client.get(url).data
+        assert b"Check status" not in result
+        assert b"Last checked:" in result
+        assert (b"Missing document" in result) == (status == Lender.STATUS_REJECTED)
+        assert (b"Manage loan offerings" in result) == (status == Lender.STATUS_APPROVED)
+
+
 def test_owner_status_and_all_operational_routes(app, session, restricted_lender):
     lender, loan, offering, payment = restricted_lender
     client = app.test_client()
-    login_page = client.get("/login")
+    login_page = client.get("/login?role=lender")
     token = re.search(rb'name="csrf_token"[^>]*value="([^"]+)"', login_page.data)[1]
     status_page = client.post(
-        "/login",
+        "/login?role=lender",
         data={
             "email": lender.owner.email,
             "password": "test-password",

@@ -66,19 +66,20 @@ def force_login(client, user_id):
         session["_user_id"] = user_id
 
 
-def csrf_token(client, path="/login"):
+def csrf_token(client, path):
     page = client.get(path).get_data(as_text=True)
     return re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page).group(1)
 
 
 def login(client, email, password="test-password", next_url=None):
-    token = csrf_token(client)
+    role = "lender" if email == "owner@example.com" else "borrower"
+    token = csrf_token(client, f"/login?role={role}")
     data = {"email": email, "password": password, "csrf_token": token}
 
     if next_url is None:
-        return client.post("/login", data=data)
+        return client.post("/login", query_string={"role": role}, data=data)
 
-    return client.post("/login", query_string={"next": next_url}, data=data)
+    return client.post("/login", query_string={"role": role, "next": next_url}, data=data)
 
 
 # ---------------------------------------------------------------- redirection
@@ -158,7 +159,11 @@ def test_login_ignores_next_parameter(nav_app, nav_client, next_url):
 def test_borrower_navigation_shows_borrower_links(nav_app, nav_client):
     force_login(nav_client, make_borrower(nav_app))
 
-    body = nav_client.get("/").get_data(as_text=True)
+    response = nav_client.get("/")
+    assert response.status_code == 302
+    assert response.location == "/borrower/"
+    body = nav_client.get(response.location).get_data(as_text=True)
+    assert 'class="navbar-brand fw-bold" href="/borrower/"' in body
 
     assert 'href="/borrower/"' in body
     assert 'href="/borrower/lenders"' in body
@@ -172,7 +177,11 @@ def test_borrower_navigation_shows_borrower_links(nav_app, nav_client):
 def test_owner_navigation_shows_owner_links(nav_app, nav_client):
     force_login(nav_client, make_owner(nav_app))
 
-    body = nav_client.get("/").get_data(as_text=True)
+    response = nav_client.get("/")
+    assert response.status_code == 302
+    assert response.location == "/owner/"
+    body = nav_client.get(response.location).get_data(as_text=True)
+    assert 'class="navbar-brand fw-bold" href="/owner/"' in body
 
     assert 'href="/owner/"' in body
     assert 'href="/reports/"' in body
@@ -180,10 +189,28 @@ def test_owner_navigation_shows_owner_links(nav_app, nav_client):
     assert 'href="/borrower/"' not in body
 
 
-def test_guest_navigation_shows_guest_links(nav_client):
+@pytest.mark.parametrize("path, registration", [
+    ("/login?role=lender", "/register/lender"),
+    ("/login?role=borrower", "/register"),
+])
+def test_login_keeps_home_and_registration_without_nav_menu(nav_client, path, registration):
+    body = nav_client.get(path).get_data(as_text=True)
+    header, content = body.split("</nav>", 1)
+    assert 'href="/"' in header
+    assert "navbar-toggler" not in header
+    assert "primary-navigation" not in header
+    assert f'href="{registration}"' in content
+
+
+def test_guest_home_shows_role_links_only_in_content(nav_client):
     body = nav_client.get("/").get_data(as_text=True)
 
-    assert 'href="/login"' in body
+    header, content = body.split("</nav>", 1)
+    assert header.count("<a ") == 1
+    assert "navbar-toggler" not in header
+    assert 'href="/login?role=lender"' in content
+    assert 'href="/login?role=borrower"' in content
+    assert 'href="/register/lender"' in content
     assert 'href="/register"' in body
     assert 'href="/borrower/"' not in body
     assert 'href="/owner/"' not in body
@@ -235,3 +262,55 @@ def test_owner_redirect_target_renders(nav_app, nav_client):
     response = login(nav_client, "owner@example.com")
 
     assert nav_client.get(response.headers["Location"]).status_code == 200
+
+
+@pytest.mark.parametrize("role, path, registration", [
+    ("lender", "/owner/", "/register/lender"),
+    ("borrower", "/borrower/", "/register"),
+])
+def test_login_role_label(nav_client, role, path, registration):
+    login_path = f"/login?role={role}"
+    assert login_path in nav_client.get(registration).text
+    for page in (nav_client.get(login_path), nav_client.get(path, follow_redirects=True)):
+        assert f">{role.title()} login</h1>" in page.text
+        assert f'action="{login_path}"' in page.text
+        assert f'aria-current="page">{role.title()}</a>' in page.text
+        assert f'href="{registration}"' in page.text
+
+
+@pytest.mark.parametrize("factory,email,role,other,dashboard", [
+    (make_borrower, "borrower@example.com", "borrower", "lender", "/borrower/"),
+    (make_owner, "owner@example.com", "lender", "borrower", "/owner/"),
+])
+def test_role_login_requires_matching_account(nav_app, nav_client, factory, email, role, other, dashboard):
+    factory(nav_app)
+    path = f"/login?role={other}"
+    data = {"email": email, "password": "test-password", "csrf_token": csrf_token(nav_client, path)}
+    mismatch = nav_client.post(path, data=data)
+    assert mismatch.status_code == 200
+    assert f"Select {role.title()} to log in." in mismatch.text
+    with nav_client.session_transaction() as session:
+        assert "_user_id" not in session
+    assert nav_client.post(f"/login?role={role}", data=data).location == dashboard
+
+
+@pytest.mark.parametrize("factory,email", [
+    (make_borrower, "borrower@example.com"),
+    (make_owner, "owner@example.com"),
+])
+def test_no_shared_or_admin_login_for_public_accounts(nav_app, nav_client, factory, email):
+    factory(nav_app)
+    assert nav_client.get("/login").location == "/"
+    page = nav_client.get("/admin/login")
+    assert b'Administrator login' in page.data
+    assert b'action="/admin/login"' in page.data
+    assert b'Account type' not in page.data
+    assert b'/register' not in page.data
+    data = {"email": email, "password": "test-password", "csrf_token": csrf_token(nav_client, "/admin/login")}
+    for path in ("/login", "/login?role=admin", "/login?role=unknown", "/login?next=/owner/"):
+        assert nav_client.post(path, data=data).status_code == 400
+    for path in ("/admin/login", "/admin/login?role=borrower", "/admin/login?role=lender"):
+        response = nav_client.post(path, data=data)
+        assert b"Only administrator accounts" in response.data
+        with nav_client.session_transaction() as session:
+            assert "_user_id" not in session

@@ -1,93 +1,40 @@
-
 {% extends "base.html" %}
-
+{% from "_dashboard.html" import icon %}
 {% block title %}Available Loan Offerings | LendLink{% endblock %}
-
 {% block content %}
-<div class="container py-4">
-
-    <a href="{{ url_for('borrower.available_lenders') }}"
-       class="btn btn-outline-secondary mb-3">
-        Back to Lenders
-    </a>
-
-    <h1 class="mb-2">Available Loan Offerings</h1>
-
-    {% if selected_lender %}
-        <p class="text-muted">
-            Showing loan offerings from {{ selected_lender.name }}.
-        </p>
-
-        <a href="{{ url_for('borrower.available_offerings') }}"
-           class="btn btn-outline-primary mb-4">
-            View All Loan Offerings
-        </a>
-    {% else %}
-        <p class="text-muted mb-4">
-            Browse available loan offerings from approved lenders.
-        </p>
-    {% endif %}
-
-    {% if offerings %}
-        <div class="row g-3">
-
-            {% for offering in offerings %}
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body">
-
-                            <h5 class="card-title">
-                                {{ offering.name }}
-                            </h5>
-
-                            <p class="text-muted">
-                                {{ offering.lender.name }}
-                            </p>
-
-                            <p class="card-text">
-                                {{ offering.description or
-                                   "No description available." }}
-                            </p>
-
-                            <hr>
-
-                            <p>
-                                <strong>Loan Amount:</strong><br>
-                                ₱{{ "{:,.2f}".format(offering.minimum_amount) }}
-                                -
-                                ₱{{ "{:,.2f}".format(offering.maximum_amount) }}
-                            </p>
-
-                            <p>
-                                <strong>Flat Monthly Interest Rate:</strong><br>
-                                {{ "{:.4f}".format(offering.monthly_interest_rate) }}%
-                            </p>
-
-                            <p>
-                                <strong>Repayment Term:</strong><br>
-                                {{ offering.minimum_term_months }}
-                                -
-                                {{ offering.maximum_term_months }} months
-                            </p>
-
-
-                             <a href="{{ url_for('borrower.offering_details', offering_id=offering.id) }}"
-   class="btn btn-primary w-100 mt-2">
-    View Details
-                             </a>
-
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-
+<div class="account-view portfolio catalog mx-auto">
+    <a class="catalog-back" href="{{ url_for('borrower.available_lenders') }}">← Back to Lenders</a>
+    <header class="business-head borrower-head">
+        <div>
+            <h1>Available Loan Offerings</h1>
+            {% if selected_lender %}
+                <p>Showing loan offerings from {{ selected_lender.name }}.</p>
+            {% else %}
+                <p>Compare loan amounts, monthly rates, and repayment terms from approved lenders.</p>
+            {% endif %}
         </div>
-    {% else %}
-        <div class="alert alert-info">
-            No available loan offerings at the moment.
-            Please check again later.
-        </div>
-    {% endif %}
-
+        {% if selected_lender %}
+            <a href="{{ url_for('borrower.available_offerings') }}" class="btn btn-light">View All Loan Offerings</a>
+        {% endif %}
+    </header>
+    <div class="offer-grid">
+        {% for offering in offerings %}
+            <article class="account-panel offer-card">
+                <div class="offer-provider">{{ icon('profile') }} {{ offering.lender.name }}</div>
+                <h2>{{ offering.name }}</h2>
+                <p>{{ offering.description or "No description available." }}</p>
+                <dl>
+                    <dt>Loan Amount:</dt>
+                    <dd>₱{{ "{:,.2f}".format(offering.minimum_amount) }} - ₱{{ "{:,.2f}".format(offering.maximum_amount) }}</dd>
+                    <div><dt>Flat Monthly Interest Rate:</dt><dd>{{ "{:.4f}".format(offering.monthly_interest_rate) }}%</dd></div>
+                    <div><dt>Repayment Term:</dt><dd>{{ offering.minimum_term_months }} - {{ offering.maximum_term_months }} months</dd></div>
+                </dl>
+                <a href="{{ url_for('borrower.offering_details', offering_id=offering.id) }}"
+                   class="btn auth-submit" aria-label="View Details for {{ offering.name }}">View Details →</a>
+            </article>
+        {% else %}
+            <div class="account-panel portfolio-empty">No available loan offerings at the moment. Please check again later.</div>
+        {% endfor %}
+    </div>
 </div>
 {% endblock %}

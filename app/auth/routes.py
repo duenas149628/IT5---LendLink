@@ -1,5 +1,5 @@
 
-from flask import abort, flash, redirect, render_template, url_for
+from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_user, logout_user
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -42,6 +42,34 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for(role_dashboard_endpoint(current_user)))
 
+    role = request.args.get("role")
+    if role is None and request.method == "GET":
+        destination = request.args.get("next", "")
+        if destination.startswith(("/owner/", "/reports/", "/payments/")):
+            role = "lender"
+        elif destination.startswith("/borrower/"):
+            role = "borrower"
+
+    if role not in ("borrower", "lender"):
+        if request.method == "POST":
+            abort(400)
+        return redirect(url_for("index"))
+    return _login_for(role)
+
+
+@auth.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    if current_user.is_authenticated:
+        return redirect(url_for(role_dashboard_endpoint(current_user)))
+    return _login_for("admin")
+
+
+def _login_for(role):
+    required_role = {
+        "admin": User.ROLE_ADMIN,
+        "lender": User.ROLE_OWNER,
+        "borrower": User.ROLE_BORROWER,
+    }[role]
     form = LoginForm()
 
     if form.validate_on_submit():
@@ -49,11 +77,22 @@ def login():
 
         if user is None or not user.check_password(form.password.data):
             flash("Invalid email or password.", "danger")
-            return render_template("auth/login.html", form=form)
+            return render_template("auth/login.html", form=form, role=role)
 
         if not user.is_active:
             flash("This account is inactive. Contact the administrator.", "danger")
-            return render_template("auth/login.html", form=form)
+            return render_template("auth/login.html", form=form, role=role)
+
+        if not user.has_role(required_role):
+            if role == "admin":
+                message = "Only administrator accounts can log in here."
+            elif user.has_role(User.ROLE_ADMIN):
+                message = "Use the administrator login page."
+            else:
+                correct = "Borrower" if user.has_role(User.ROLE_BORROWER) else "Lender"
+                message = f"This is a {correct.lower()} account. Select {correct} to log in."
+            flash(message, "warning")
+            return render_template("auth/login.html", form=form, role=role)
 
         endpoint = role_dashboard_endpoint(user)
 
@@ -65,7 +104,7 @@ def login():
         # is decided only by the authenticated user's role.
         return redirect(url_for(endpoint))
 
-    return render_template("auth/login.html", form=form)
+    return render_template("auth/login.html", form=form, role=role)
 
 
 @auth.route("/register", methods=["GET", "POST"])
@@ -108,7 +147,7 @@ def register():
             return render_template("auth/register.html", form=form)
 
         flash("Your account has been created. You can now log in.", "success")
-        return redirect(url_for("auth.login"))
+        return redirect(url_for("auth.login", role="borrower"))
 
     return render_template("auth/register.html", form=form)
 
@@ -184,7 +223,7 @@ def register_lender():
             "success",
         )
 
-        return redirect(url_for("auth.login"))
+        return redirect(url_for("auth.login", role="lender"))
 
     return render_template(
         "auth/register_lender.html",
@@ -194,8 +233,13 @@ def register_lender():
 
 @auth.route("/logout", methods=["POST"])
 def logout():
+    was_admin = current_user.is_authenticated and current_user.has_role(User.ROLE_ADMIN)
+    role = None
     if current_user.is_authenticated:
+        role = {User.ROLE_OWNER: "lender", User.ROLE_BORROWER: "borrower"}.get(current_user.role)
         logout_user()
         flash("You have logged out.", "success")
 
-    return redirect(url_for("auth.login"))
+    if role is None:
+        return redirect(url_for("auth.admin_login" if was_admin else "index"))
+    return redirect(url_for("auth.login", role=role))

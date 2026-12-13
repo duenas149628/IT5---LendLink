@@ -6,6 +6,10 @@
 - Platform administrator accounts are provisioned through the CLI.
 - There are no staff accounts.
 
+## Sign in
+
+Administrators sign in at `/admin/login`. Borrowers use `/login?role=borrower` and lenders use `/login?role=lender`. Each form accepts only its own account type. Visiting `/login` directly opens the public role selection page.
+
 ## Create a lender owner
 Run from the project root, with `.venv` active and `.env` configured:
 

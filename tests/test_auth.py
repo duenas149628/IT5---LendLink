@@ -139,7 +139,7 @@ def test_login_succeeds(auth_app, client):
 
     response = post_form(
         client,
-        "/login",
+        "/login?role=borrower",
         {"email": "Member@Example.com", "password": "test-password"},
     )
 
@@ -157,7 +157,7 @@ def test_login_succeeds(auth_app, client):
 def test_invalid_credentials_are_rejected(auth_app, client, email, password):
     make_user(auth_app)
 
-    response = post_form(client, "/login", {"email": email, "password": password})
+    response = post_form(client, "/login?role=borrower", {"email": email, "password": password})
 
     assert b"Invalid email or password." in response.data
     assert logged_in_user_id(client) is None
@@ -168,7 +168,7 @@ def test_inactive_account_cannot_log_in(auth_app, client):
 
     response = post_form(
         client,
-        "/login",
+        "/login?role=borrower",
         {"email": "member@example.com", "password": "test-password"},
     )
 
@@ -176,13 +176,13 @@ def test_inactive_account_cannot_log_in(auth_app, client):
     assert logged_in_user_id(client) is None
 
 
-def test_home_page_renders_when_logged_in(auth_app, client):
+def test_home_redirects_when_logged_in(auth_app, client):
     force_login(client, make_user(auth_app))
 
     response = client.get("/")
 
-    assert response.status_code == 200
-    assert b"Log out" in response.data
+    assert response.status_code == 302
+    assert response.location == "/borrower/"
 
 
 def test_logout_requires_post(client):
@@ -197,10 +197,13 @@ def test_logout_without_csrf_token_is_rejected(auth_app, client):
     assert logged_in_user_id(client) == user_id
 
 
-def test_logout_with_csrf_token_succeeds(auth_app, client):
-    force_login(client, make_user(auth_app))
+def test_logout_with_csrf_token_succeeds(client):
+    data = registration_data()
+    post_form(client, "/register", data)
+    post_form(client, "/login?role=borrower", {"email": data["email"], "password": data["password"]})
+    assert logged_in_user_id(client) is not None
 
-    response = client.post("/logout", data={"csrf_token": csrf_token(client, "/")})
+    response = client.post("/logout", data={"csrf_token": csrf_token(client, "/borrower/")})
 
     assert response.status_code == 302
     assert logged_in_user_id(client) is None

@@ -15,12 +15,25 @@
     >
 </head>
 <body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    {% macro nav_item(endpoint, label, selected) %}
+        <a class="nav-link" href="{{ url_for(endpoint) }}"
+           {% if selected %}aria-current="{{ 'page' if request.endpoint == endpoint else 'location' }}"{% endif %}>{{ label }}</a>
+    {% endmacro %}
+    <nav class="navbar navbar-expand-lg site-bar{% if current_user.is_authenticated and current_user.has_role('borrower') %} borrower-bar{% endif %}" aria-label="Main navigation">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">
+            <a class="navbar-brand fw-bold" href="{{ home_url }}">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <rect width="36" height="36" rx="11" fill="currentColor"/>
+                    <g stroke="white" stroke-width="2.6" stroke-linecap="round">
+                        <path d="M20 14l3-3a4.95 4.95 0 0 1 7 7l-4 4a5 5 0 0 1-7 0" transform="translate(-3 -1)"/>
+                        <path d="M16 22l-3 3a4.95 4.95 0 0 1-7-7l4-4a5 5 0 0 1 7 0" transform="translate(3 1)"/>
+                        <path d="M15 21l6-6"/>
+                    </g>
+                </svg>
                 LendLink
             </a>
 
+            {% if current_user.is_authenticated %}
             <button
                 class="navbar-toggler"
                 type="button"
@@ -34,104 +47,51 @@
             </button>
 
             <div class="collapse navbar-collapse" id="primary-navigation">
-                <div class="navbar-nav ms-auto align-items-start align-items-lg-center gap-2 py-2 py-lg-0">
-                    {% if current_user.is_authenticated %}
-
-                        {% if current_user.has_role('borrower') %}
-                            <a
-                                class="nav-link text-white"
-                                href="{{ url_for('borrower.dashboard') }}"
-                            >
-                                Dashboard
-                            </a>
-                            <a
-                                class="nav-link text-white"
-                                href="{{ url_for('borrower.available_lenders') }}"
-                            >
-                                Lenders
-                            </a>
-                            <a
-                                class="nav-link text-white"
-                                href="{{ url_for('borrower.available_offerings') }}"
-                            >
-                                Loan Offerings
-                            </a>
-                            <a
-                                class="nav-link text-white"
-                                href="{{ url_for('borrower.my_applications') }}"
-                            >
-                                My Applications
-                            </a>
+                <div class="navbar-nav">
+                    {% if current_user.has_role('borrower') %}
+                        {{ nav_item('borrower.dashboard', 'Dashboard', request.endpoint == 'borrower.dashboard') }}
+                        {{ nav_item('borrower.available_lenders', 'Lenders', request.endpoint == 'borrower.available_lenders') }}
+                        {{ nav_item('borrower.available_offerings', 'Loan Offerings', request.endpoint in ('borrower.available_offerings', 'borrower.offering_details', 'borrower.confirm_application')) }}
+                        {{ nav_item('borrower.my_applications', 'My Applications', request.endpoint in ('borrower.my_applications', 'borrower.loan_details')) }}
+                    {% elif current_user.has_role('owner') %}
+                        {{ nav_item('lender.dashboard', 'Lender Dashboard' if has_approved_lender else 'Registration status', request.blueprint == 'lender') }}
+                        {% if has_approved_lender %}
+                            {{ nav_item('reports.dashboard', 'Reporting Dashboard', request.blueprint == 'reports') }}
+                            {{ nav_item('payments.dashboard', 'Payments', request.blueprint == 'payments') }}
                         {% endif %}
-
-                        {% if current_user.has_role('owner') %}
-                            <a
-                                class="nav-link text-white"
-                                href="{{ url_for('lender.dashboard') }}"
-                            >
-                                {{ 'Lender Dashboard' if has_approved_lender else 'Registration status' }}
-                            </a>
-                            {% if has_approved_lender %}
-                            <a
-                                class="nav-link text-white"
-                                href="{{ url_for('reports.dashboard') }}"
-                            >
-                                Reporting Dashboard
-                            </a>
-                            <a
-                                class="nav-link text-white"
-                                href="{{ url_for('payments.dashboard') }}"
-                            >
-                                Payments
-                            </a>
-                            {% endif %}
-                        {% elif current_user.has_role('admin') %}
-                            <a class="nav-link text-white" href="{{ url_for('admin.dashboard') }}">
-                                Administrator dashboard
-                            </a>
-                        {% endif %}
-
-                        <span class="navbar-text text-white">
-                            {{ current_user.email }}
-                        </span>
-
-                        <form
-                            method="post"
-                            action="{{ url_for('auth.logout') }}"
-                            class="d-inline"
-                        >
-                            <input
-                                type="hidden"
-                                name="csrf_token"
-                                value="{{ csrf_token() }}"
-                            >
-                            <button
-                                class="btn btn-outline-light btn-sm"
-                                type="submit"
-                            >
-                                Log out
-                            </button>
-                        </form>
-
-                    {% else %}
-                        <a
-                            class="nav-link text-white"
-                            href="{{ url_for('auth.login') }}"
-                        >
-                            Log in
-                        </a>
-                        <a
-                            class="btn btn-light btn-sm"
-                            href="{{ url_for('auth.register') }}"
-                        >
-                            Create account
-                        </a>
-                        <a class="nav-link text-white" href="{{ url_for('auth.register_lender') }}">
-                            Register as a lender
-                        </a>
+                    {% elif current_user.has_role('admin') %}
+                        {{ nav_item('admin.dashboard', 'Administrator dashboard', request.blueprint == 'admin') }}
                     {% endif %}
                 </div>
+                <div class="bar-account">
+                    <span class="bar-avatar" aria-hidden="true">{{ current_user.email[0] | upper }}</span>
+                    <div class="bar-identity">
+                        <strong>{{ {'borrower':'Borrower', 'owner':'Lender', 'admin':'Administrator'}[current_user.role] }}</strong>
+                        <span title="{{ current_user.email }}">{{ current_user.email }}</span>
+                    </div>
+                    <form
+                        method="post"
+                        action="{{ url_for('auth.logout') }}"
+                        class="d-inline"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+                        <button
+                            class="btn bar-logout"
+                            type="submit"
+                        >
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M10 4H4v16h6m0-8h11m-5-5 5 5-5 5"/>
+                            </svg>
+                            Log out
+                        </button>
+                    </form>
+                </div>
             </div>
+            {% endif %}
         </div>
     </nav>
 
@@ -153,17 +113,7 @@
             {% endfor %}
         {% endwith %}
 
-        {% block content %}
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h3">LendLink</h1>
-                <p class="mb-0">
-                    Borrowers can browse loan offers, apply online, and track repayments.
-                    Lenders can manage offers, review applications, and record payments.
-                </p>
-            </div>
-        </div>
-        {% endblock %}
+        {% block content %}{% endblock %}
     </main>
 
     <script
