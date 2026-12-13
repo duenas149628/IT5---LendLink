@@ -48,6 +48,27 @@ def form_token(client, path):
     return token.group(1)
 
 
+def test_record_defaults_to_unpaid_installment_and_local_date(app, session, active_loan):
+    client = signed_in(app, active_loan["owner_user_id"])
+    path = f"/payments/loan/{active_loan['loan_id']}/record"
+    page = client.get(path).text
+    assert re.search(r'name="amount"[^>]*value="1000.00"', page)
+    assert re.search(fr'name="payment_date"[^>]*value="{ph_today()}"', page)
+
+    first, second, _ = session.get(Loan, active_loan["loan_id"]).installments
+    first.amount_paid = first.amount_due
+    session.commit()
+    page = client.get(path).text
+    assert "Monthly payment (₱)" in page
+    assert "Installment 2 of 3" in page
+    assert re.search(r'name="amount"[^>]*value="1000\.00"', page)
+    second.amount_paid = Decimal("225.75")
+    session.commit()
+    page = client.get(path).text
+    assert re.search(r'name="amount"[^>]*value="774.25"', page)
+    assert session.query(Payment).count() == 0
+
+
 @pytest.fixture
 def other_owners_loan(session, active_loan):
     other_owner = User(

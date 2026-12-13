@@ -1,5 +1,5 @@
 
-from flask import Flask, render_template
+from flask import Flask, redirect, render_template, url_for
 from flask_login import current_user
 from app.payments import payments as payments_blueprint
 from config import Config
@@ -35,6 +35,7 @@ def create_app(config_class=Config):
     csrf.init_app(app)
 
     login_manager.login_view = "auth.login"
+    login_manager.blueprint_login_views["admin"] = "auth.admin_login"
     login_manager.login_message = "Please log in to access this page."
     login_manager.login_message_category = "info"
 
@@ -50,7 +51,7 @@ def create_app(config_class=Config):
 
     # Load route decorators before registering the blueprints.
     from app.payments import routes as payments_routes  # noqa: F401
-    from app.auth import routes  # noqa: F401
+    from app.auth.routes import role_dashboard_endpoint
     from app.reports import routes as reports_routes  # noqa: F401
     from app.lender import routes as lender_routes  # noqa: F401
     from app.lender import offering_routes  # noqa: F401
@@ -69,6 +70,11 @@ def create_app(config_class=Config):
     app.cli.add_command(create_owner)
     app.cli.add_command(create_admin)
 
+    def home_url():
+        if current_user.is_authenticated:
+            return url_for(role_dashboard_endpoint(current_user))
+        return url_for("index")
+
     @app.context_processor
     def lender_navigation():
         can_operate = (
@@ -76,10 +82,12 @@ def create_app(config_class=Config):
             and current_user.has_role(User.ROLE_OWNER)
             and has_approved_lender(current_user.id)
         )
-        return {"has_approved_lender": can_operate}
+        return {"has_approved_lender": can_operate, "home_url": home_url()}
 
     @app.route("/")
     def index():
-        return render_template("base.html")
+        if current_user.is_authenticated:
+            return redirect(home_url())
+        return render_template("home.html")
 
     return app

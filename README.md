@@ -234,7 +234,7 @@ Create a platform administrator from the project root:
 python -m flask --app run.py create-admin
 ```
 
-See [Authentication](docs/authentication.md) for account setup details.
+Sign in at `/admin/login` with the administrator account. See [Authentication](docs/authentication.md) for account setup details.
 
 ## 9. Run Tests
 

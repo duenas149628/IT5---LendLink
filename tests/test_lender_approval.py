@@ -139,7 +139,7 @@ def test_owner_cannot_approve_other_lenders_application(
 
 def test_borrower_cannot_approve(app, session, records, loans):
     client = signed_in(app, records["borrower"])
-    token = form_token(client, "/")
+    token = form_token(client, "/borrower/")
 
     response = client.post(approve_path(loans["mine"]), data=approval_data(token))
 

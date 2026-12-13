@@ -1,138 +1,74 @@
-
 {% extends "base.html" %}
-
+{% from "_dashboard.html" import metrics %}
 {% block title %}Administrator dashboard | LendLink{% endblock %}
 
 {% block content %}
-<div class="mb-4">
-    <h1 class="h2">Administrator dashboard</h1>
-    <p class="text-muted mb-0">
-        Monitor and manage lender registrations.
-    </p>
+<div class="account-view portfolio mx-auto">
+    <h1 class="account-label">Administrator dashboard</h1>
+    <div class="business">
+        <header class="business-head">
+            <div>
+                <span class="business-state">Platform administrator</span>
+                <h2>Lender registrations</h2>
+                {% if counts.pending %}
+                    <p>{{ counts.pending }} registration{{ 's' if counts.pending != 1 }} awaiting your review.</p>
+                {% else %}
+                    <p>No registrations are waiting for review.</p>
+                {% endif %}
+            </div>
+            {% if counts.pending %}
+                <a class="btn btn-light" href="{{ url_for('admin.lender_review', lender_id=lenders[0].id) }}">Review latest registration →</a>
+            {% endif %}
+        </header>
+        {{ metrics([
+            ('profile', 'Total lenders', counts.total),
+            ('pending', 'Pending review', counts.pending),
+            ('completed', 'Approved', counts.approved),
+            ('rejected', 'Rejected', counts.rejected)
+        ], 'Registration overview') }}
+        <section class="account-panel registration-list">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+                <h3 class="h5 fw-bold mb-0">Registration history</h3>
+                {% if lenders %}
+                    <select hidden id="registration-filter" class="form-select w-auto" aria-label="Filter registrations by status">
+                        <option value="">All statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                {% endif %}
+            </div>
+            {% for lender in lenders %}
+                <article class="registration-row" data-status="{{ lender.status }}">
+                    <div><h4 class="h6 fw-bold mb-1">{{ lender.name }}</h4><small>{{ lender.owner.email }}</small></div>
+                    <span class="review-state {{ lender.status }}">{{ lender.status | title }}</span>
+                    <div><small>Registered</small>{{ lender.created_at | ph_datetime }}</div>
+                    <div><small>Reviewed</small>{{ lender.reviewed_at | ph_datetime }}</div>
+                    <a href="{{ url_for('admin.lender_review', lender_id=lender.id) }}"
+                       class="btn btn-sm {{ 'btn-primary' if lender.status == 'pending' else 'btn-outline-secondary' }}">
+                        {{ 'Review' if lender.status == 'pending' else 'View details' }}
+                    </a>
+                </article>
+            {% endfor %}
+            <p class="portfolio-empty mb-0" id="no-registrations" role="status" {% if lenders %}hidden{% endif %}>No lender registrations found.</p>
+        </section>
+    </div>
 </div>
-
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h6 text-muted">Total lenders</h2>
-                <p class="h2 mb-0">{{ counts.total }}</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h6 text-muted">Pending review</h2>
-                <p class="h2 text-warning mb-0">
-                    {{ counts.pending }}
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h6 text-muted">Approved</h2>
-                <p class="h2 text-success mb-0">
-                    {{ counts.approved }}
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h2 class="h6 text-muted">Rejected</h2>
-                <p class="h2 text-danger mb-0">
-                    {{ counts.rejected }}
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<section class="card shadow-sm">
-    <div class="card-body">
-        <h2 class="h5 mb-3">Lender registrations</h2>
-
-        {% if lenders %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col">Business name</th>
-                            <th scope="col">Owner email</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Registered</th>
-                            <th scope="col">Reviewed</th>
-                            <th scope="col">Action</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        {% for lender in lenders %}
-                            <tr>
-                                <td>
-                                    <strong>{{ lender.name }}</strong>
-                                </td>
-
-                                <td>{{ lender.owner.email }}</td>
-
-                                <td>
-                                    {% if lender.status == "pending" %}
-                                        <span class="badge text-bg-warning">
-                                            Pending
-                                        </span>
-                                    {% elif lender.status == "approved" %}
-                                        <span class="badge text-bg-success">
-                                            Approved
-                                        </span>
-                                    {% elif lender.status == "rejected" %}
-                                        <span class="badge text-bg-danger">
-                                            Rejected
-                                        </span>
-                                    {% else %}
-                                        <span class="badge text-bg-secondary">
-                                            Unknown
-                                        </span>
-                                    {% endif %}
-                                </td>
-
-                                <td>
-                                    {{ lender.created_at | ph_datetime }}
-                                </td>
-
-                                <td>
-                                    {{ lender.reviewed_at | ph_datetime }}
-                                </td>
-
-                                <td class="text-nowrap">
-                                    {% if lender.status == "pending" %}
-                                        <a href="{{ url_for('admin.lender_review', lender_id=lender.id) }}"
-                                           class="btn btn-primary btn-sm">
-                                            Review
-                                        </a>
-                                    {% else %}
-                                        <a href="{{ url_for('admin.lender_review', lender_id=lender.id) }}"
-                                           class="btn btn-outline-secondary btn-sm">
-                                            View details
-                                        </a>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% else %}
-            <p class="text-muted mb-0">
-                No lender registrations found.
-            </p>
-        {% endif %}
-    </div>
-</section>
+{% if lenders %}
+<script>
+    const filter = document.getElementById('registration-filter');
+    const rows = document.querySelectorAll('.registration-row');
+    function filterRegistrations() {
+        let matches = 0;
+        for (const row of rows) {
+            row.hidden = filter.value !== '' && row.dataset.status !== filter.value;
+            if (!row.hidden) matches++;
+        }
+        document.getElementById('no-registrations').hidden = matches > 0;
+    }
+    filter.hidden = false;
+    filter.addEventListener('change', filterRegistrations);
+    window.addEventListener('pageshow', filterRegistrations);
+</script>
+{% endif %}
 {% endblock %}

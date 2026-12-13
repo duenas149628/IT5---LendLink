@@ -2,6 +2,7 @@ from datetime import date, timezone
 
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 
@@ -15,10 +16,11 @@ from app.lender.forms import (
     RejectLoanForm,
     ph_now,
 )
-from app.models import Lender, Loan, User
+from app.models import Lender, Loan, LoanOffering, User
 from app.services.authorization_service import approved_lender_scope
 from app.services.disbursement_service import record_disbursement
 from app.services.datetime_utils import ph_today
+from app.services.datetime_utils import ph_now as current_ph_time
 from app.services.installment_status import determine_installment_status
 from app.services.loan_approval_service import approve_loan
 from app.services.loan_calculator import add_months, calculate_loan
@@ -37,7 +39,34 @@ def dashboard():
         .order_by(Lender.name)
     ).all()
 
-    return render_template("lender/dashboard.html", lenders=lenders)
+    portfolios = {}
+    for business in lenders:
+        if business.status != Lender.STATUS_APPROVED:
+            continue
+        scope = Loan.lender_id == business.id
+        counts = dict(db.session.execute(
+            db.select(Loan.status, func.count(Loan.id)).where(scope).group_by(Loan.status)
+        ).all())
+        portfolios[business.id] = {
+            "counts": counts,
+            "offers": db.session.scalar(
+                db.select(func.count(LoanOffering.id)).where(
+                    LoanOffering.lender_id == business.id, LoanOffering.is_active.is_(True)
+                )
+            ),
+            "recent": db.session.scalars(
+                db.select(Loan).where(scope).options(joinedload(Loan.borrower))
+                .order_by(Loan.created_at.desc(), Loan.id.desc()).limit(5)
+            ).all(),
+        }
+
+    return render_template(
+        "lender/dashboard.html",
+        portfolios=portfolios,
+        lenders=lenders,
+        checked_id=request.args.get("check", type=int),
+        checked_at=current_ph_time(),
+    )
 
 
 @lender.route("/lenders/<int:lender_id>/profile", methods=["GET", "POST"])

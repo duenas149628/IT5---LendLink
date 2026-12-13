@@ -129,7 +129,7 @@ def test_registration_creates_owner_and_pending_lender(
     )
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/login")
+    assert response.headers["Location"].endswith("/login?role=lender")
 
     with registration_app.app_context():
         user = db.session.execute(

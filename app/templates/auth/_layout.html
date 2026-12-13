@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% macro field(input, hint='') %}
+    <div class="auth-field">
+        {{ input.label(class="form-label") }}
+        {{ input(class="form-control" ~ (" is-invalid" if input.errors else ""), **kwargs) }}
+        {% if hint %}<small class="form-text">{{ hint }}</small>{% endif %}
+        {% for error in input.errors %}<div class="invalid-feedback" role="alert">{{ error }}</div>{% endfor %}
+    </div>
+{% endmacro %}
+{% block title %}{{ heading }} | LendLink{% endblock %}
+{% block content %}
+<section class="auth-shell account-panel mx-auto {{ role or 'general' }}">
+    <header class="business-head auth-intro{% if role == 'borrower' %} borrower-head{% endif %}">
+        <div>
+            <h1>{{ heading }}</h1>
+            {% if role == 'lender' and signup %}
+                <p>Submit your business for administrator review. You can log in to check your status and start offering loans once approved.</p>
+            {% elif role == 'lender' %}
+                <p>Check your registration status, manage loan offers, and review applications.</p>
+            {% elif role == 'borrower' %}
+                <p>Compare loan offers, follow your applications, and track repayments.</p>
+            {% else %}
+                <p>Sign in with your administrator account to review lender registrations.</p>
+            {% endif %}
+        </div>
+        {% if role != "admin" %}{% include "_role_art.html" %}{% endif %}
+    </header>
+    <div class="auth-body">
+        <form method="post"{% if not signup %} action="{{ url_for('auth.admin_login') if role == 'admin' else url_for('auth.login', role=role) }}"{% endif %}>
+            {{ form.hidden_tag() }}
+            {% block fields %}{% endblock %}
+            {% if signup %}
+                <div class="auth-pair">
+                    {{ field(form.password, autocomplete="new-password") }}
+                    {{ field(form.confirm_password, autocomplete="new-password") }}
+                </div>
+                <small class="form-text">Use 8 to 128 characters.</small>
+            {% endif %}
+            {{ form.submit(class="btn auth-submit w-100") }}
+        </form>
+        <div class="auth-footer">
+            {% if signup %}
+                Already registered? <a href="{{ url_for('auth.login', role=role) }}">Log in</a>
+                {% if role == 'lender' %}
+                    <div class="mt-2">Looking for a loan? <a href="{{ url_for('auth.register') }}">Create a borrower account</a></div>
+                {% endif %}
+            {% elif role != "admin" %}
+                New to LendLink? <a href="{{ url_for(registration) }}">Create an account</a>
+            {% else %}
+                <a href="{{ url_for('index') }}">Back to LendLink</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

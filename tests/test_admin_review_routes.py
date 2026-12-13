@@ -101,10 +101,10 @@ def force_login(client, user_id):
 
 
 def login(client, email):
-    response = client.get("/login")
+    response = client.get("/admin/login")
 
     return client.post(
-        "/login",
+        "/admin/login",
         data={
             "email": email,
             "password": PASSWORD,
@@ -339,7 +339,7 @@ def test_unauthorized_review_access(
 
     client = app.test_client()
 
-    token = csrf_token(client.get("/login"))
+    token = csrf_token(client.get("/admin/login"))
 
     force_login(client, actor_id)
 
@@ -375,7 +375,7 @@ def test_anonymous_review_access(
 ):
     client = app.test_client()
 
-    token = csrf_token(client.get("/login"))
+    token = csrf_token(client.get("/admin/login"))
 
     url = review_url(lender_id)
 
@@ -391,7 +391,7 @@ def test_anonymous_review_access(
         )
 
     assert response.status_code == 302
-    assert "/login" in response.headers["Location"]
+    assert "/admin/login" in response.headers["Location"]
 
     assert_pending(app, lender_id)
 
@@ -427,7 +427,7 @@ def test_nonexistent_lender_returns_404(
 ):
     client = app.test_client()
 
-    token = csrf_token(client.get("/login"))
+    token = csrf_token(client.get("/admin/login"))
 
     force_login(client, admin_id)
 
