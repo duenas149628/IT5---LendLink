@@ -155,6 +155,10 @@ python -m flask --app run.py db upgrade
 
 After the upgrade, run `python -m flask --app run.py db current` again. The expected revision is `9a41c7e2d5b8`, which adds a unique submission key to prevent repeated payment form submissions from recording the same payment twice.
 
+Registration requires a public business address for lenders and a residential address for borrowers. Existing lenders can add their address under Manage Profile before creating new offerings. Existing borrowers can add theirs on the dashboard before submitting new applications. Borrower addresses are visible to the lenders reviewing their applications and are never listed publicly.
+
+The existing `lenders.description` TEXT column stores a versioned JSON profile when an address is provided. Plain descriptions remain readable. Use `Lender.description` and `Lender.business_address` for display and updates.
+
 ### Important: MySQL Trigger Privileges
 
 The database integrity migration (`da045dd63302`) creates a MySQL trigger that prevents deletion of original payment records.

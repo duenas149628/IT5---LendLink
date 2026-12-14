@@ -23,6 +23,25 @@ def login_as(client, user_id):
         flask_session["_fresh"] = True
 
 
+def test_existing_borrower_can_complete_address(app, session, active_loan):
+    loan = session.get(Loan, active_loan["loan_id"])
+    borrower = loan.borrower
+    borrower.address = None
+    session.commit()
+    client = app.test_client()
+    login_as(client, borrower.user_id)
+    assert "Add your residential address" in client.get("/borrower/").text
+    assert client.post("/borrower/address", data={"address": "No token"}).status_code == 400
+    data = {"csrf_token": get_application_tokens(client, "/borrower/")["csrf_token"]}
+    response = client.post("/borrower/address", data={**data, "address": "  Cebu City  "})
+    assert response.status_code == 302
+    assert borrower.address == "Cebu City"
+    client.post("/borrower/address", data={**data, "address": "   "})
+    session.expire_all()
+    assert borrower.address == "Cebu City"
+    assert loan.status == "active"
+
+
 def test_guest_cannot_access_borrower_dashboard(app):
     client = app.test_client()
 
@@ -985,6 +1004,21 @@ def active_offering(session, active_loan):
 
     return offering.id
 
+
+
+def test_public_address_on_lender_cards_and_details(app, session, active_loan, active_offering):
+    loan = session.get(Loan, active_loan["loan_id"])
+    lender = loan.lender
+    client = app.test_client()
+    login_as(client, loan.borrower.user_id)
+    paths = ["/borrower/lenders", "/borrower/offerings", f"/borrower/offerings/{active_offering}"]
+    lender.business_address = "A & B, Cebu"
+    session.commit()
+    for path in paths:
+        page = client.get(path).text
+        assert "A &amp; B, Cebu" in page
+        assert "LendLink profile v1" not in page
+        assert "google.com/maps" not in page
 
 
 def get_application_tokens(client, url):

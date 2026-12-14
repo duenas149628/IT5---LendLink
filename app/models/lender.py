@@ -1,6 +1,32 @@
 from datetime import datetime, timezone
+import json
 
 from app.extensions import db
+
+
+# Existing rows contain plain descriptions. Only profiles with an address
+# need a structured value in the existing TEXT column.
+_PROFILE_PREFIX = "LendLink profile v1\n"
+
+
+def encode_profile(description, address):
+    if not address and not (description or "").startswith(_PROFILE_PREFIX):
+        return description
+    return _PROFILE_PREFIX + json.dumps(
+        {"description": description, "business_address": address}, ensure_ascii=False
+    )
+
+
+def decode_profile(value):
+    if value and value.startswith(_PROFILE_PREFIX):
+        try:
+            data = json.loads(value[len(_PROFILE_PREFIX):])
+        except ValueError:
+            return value, None
+        if isinstance(data, dict) and set(data) == {"description", "business_address"}:
+            if all(item is None or isinstance(item, str) for item in data.values()):
+                return data["description"], data["business_address"]
+    return value, None
 
 
 class Lender(db.Model):
@@ -18,7 +44,23 @@ class Lender(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False)
-    description = db.Column(db.Text, nullable=True)
+    _profile_text = db.Column("description", db.Text, nullable=True)
+
+    @property
+    def description(self):
+        return decode_profile(self._profile_text)[0]
+
+    @description.setter
+    def description(self, value):
+        self._profile_text = encode_profile(value, self.business_address)
+
+    @property
+    def business_address(self):
+        return decode_profile(self._profile_text)[1]
+
+    @business_address.setter
+    def business_address(self, value):
+        self._profile_text = encode_profile(self.description, value)
 
     status = db.Column(
         db.String(20),

@@ -150,6 +150,28 @@ def test_validation_and_csrf_leave_profile_unchanged(app, session, records):
     assert session.get(Lender, records["mine"]).name == "My lender"
 
 
+def test_owner_can_set_but_not_remove_address(app, session, records):
+    client = signed_in(app, records["owner"])
+    path = profile_path(records["mine"])
+    data = dict(name="Lender", csrf_token=form_token(client, path),
+                description="First line\nSecond line", business_address="Manila")
+    assert client.post(path, data=data).status_code == 302
+    assert 'value="Manila"' in client.get(path).text
+    data.update(description="Revised", business_address="123 Rizal St.")
+    assert client.post(path, data=data).status_code == 302
+    session.expire_all()
+    lender = session.get(Lender, records["mine"])
+    assert lender.business_address == "123 Rizal St."
+    assert lender.description == "Revised"
+    data.update(business_address="")
+    assert client.post(path, data=data).status_code == 400
+    del data["business_address"]
+    assert client.post(path, data=data).status_code == 400
+    session.expire_all()
+    assert lender.business_address == "123 Rizal St."
+    assert lender.description == "Revised"
+
+
 def test_owner_updates_profile_without_changing_owner_or_status(
     app, session, records
 ):
@@ -162,6 +184,7 @@ def test_owner_updates_profile_without_changing_owner_or_status(
         data={
             "name": "  Updated lender  ",
             "description": "  New description  ",
+            "business_address": "25 Mabini St, Cebu City",
             "owner_user_id": "999",
             "status": "rejected",
             "csrf_token": token,

@@ -137,6 +137,7 @@ def test_same_nonce_is_isolated_between_borrowers(
     second_profile = BorrowerProfile(
         user_id=second_user.id,
         first_name="Second",
+        address="Second Street",
         last_name="Borrower",
     )
 

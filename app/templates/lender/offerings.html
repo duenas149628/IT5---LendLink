@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% from "_business_location.html" import location %}
 
 {% block title %}Loan offerings | LendLink{% endblock %}
 
@@ -15,12 +16,17 @@
         <div>
             <h1 class="h2 mb-1">Loan offerings</h1>
             <p class="text-muted mb-0">{{ lender.name }}</p>
+            {{ location(lender) }}
         </div>
 
+        {% if lender.business_address %}
         <a href="{{ url_for('lender.create_offering', lender_id=lender.id) }}"
            class="btn btn-primary">
             Create loan offering
         </a>
+        {% else %}
+        <a class="btn btn-primary" href="{{ url_for('lender.profile', lender_id=lender.id) }}">Add business address</a>
+        {% endif %}
     </div>
 </div>
 
@@ -156,10 +162,14 @@
             interest rate, and repayment terms available to borrowers.
         </p>
 
+        {% if lender.business_address %}
         <a href="{{ url_for('lender.create_offering', lender_id=lender.id) }}"
            class="btn btn-primary">
             Create your first offering
         </a>
+        {% else %}
+        <p>Add your business address in Manage Profile to create your first offering.</p>
+        {% endif %}
     </div>
 </div>
 

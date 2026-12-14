@@ -1,290 +1,144 @@
 {% extends "base.html" %}
-
-{% block title %}Reporting Dashboard - LendLink{% endblock %}
-
+{% from "_dashboard.html" import page_header, metrics, icon %}
+{% block title %}Reporting Dashboard | LendLink{% endblock %}
 {% block content %}
-<div class="container py-4">
-
-    <div class="mb-4">
-        <h2>Reporting Dashboard</h2>
-        <p class="text-muted">
-            Monitor your lender's loans, disbursements, collections, and balances.
-        </p>
-    </div>
-
+<div class="account-view portfolio catalog owner-view report-view business mx-auto">
+    {{ page_header("Reporting Dashboard", (selected_lender.name ~ " · " ~ selected_lender.status|capitalize) if lenders else "Loan activity and collections") }}
     {% if not lenders %}
-        <div class="alert alert-info">
-            You don't have any lender accounts yet.
-        </div>
+        <div class="account-panel portfolio-empty mt-4">You don't have any lender accounts yet.</div>
     {% else %}
+        <section class="account-panel report-filter">
+            <h2>Report Filters</h2>
+            <p>Date filters apply to recorded collections only. Other totals cover all applicable loans.</p>
+            <form method="GET" action="{{ url_for('reports.dashboard') }}">
+                <div class="row g-3">
 
-        <!-- Lender Selection and Date Filters -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <h5 class="card-title">Report Filters</h5>
-
-                <form method="GET" action="{{ url_for('reports.dashboard') }}">
-                    <div class="row g-3">
-
-                        <div class="col-md-4">
-                            <label for="lender_id" class="form-label">
-                                Select Lender
-                            </label>
-                            <select
-                                name="lender_id"
-                                id="lender_id"
-                                class="form-select"
-                            >
-                                {% for lender in lenders %}
-                                    <option
-                                        value="{{ lender.id }}"
-                                        {% if lender.id == selected_lender.id %}selected{% endif %}
-                                    >
-                                        {{ lender.name }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="col-md-3">
-                            <label for="start_date" class="form-label">
-                                Start Date
-                            </label>
-                            <input
-                                type="date"
-                                name="start_date"
-                                id="start_date"
-                                class="form-control"
-                                value="{{ start_date }}"
-                            >
-                        </div>
-
-                        <div class="col-md-3">
-                            <label for="end_date" class="form-label">
-                                End Date
-                            </label>
-                            <input
-                                type="date"
-                                name="end_date"
-                                id="end_date"
-                                class="form-control"
-                                value="{{ end_date }}"
-                            >
-                        </div>
-
-                        <div class="col-md-2 d-flex align-items-end">
-                            <button
-                                type="submit"
-                                class="btn btn-primary w-100"
-                            >
-                                Apply
-                            </button>
-                        </div>
-
+                    <div class="col-md-4">
+                        <label for="lender_id" class="form-label">
+                            Select Lender
+                        </label>
+                        <select
+                            name="lender_id"
+                            id="lender_id"
+                            class="form-select"
+                        >
+                            {% for lender in lenders %}
+                                <option
+                                    value="{{ lender.id }}"
+                                    {% if lender.id == selected_lender.id %}selected{% endif %}
+                                >
+                                    {{ lender.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
                     </div>
-                </form>
+
+                    <div class="col-md-3">
+                        <label for="start_date" class="form-label">
+                            Start Date
+                        </label>
+                        <input
+                            type="date"
+                            name="start_date"
+                            id="start_date"
+                            class="form-control"
+                            value="{{ start_date }}"
+                        >
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="end_date" class="form-label">
+                            End Date
+                        </label>
+                        <input
+                            type="date"
+                            name="end_date"
+                            id="end_date"
+                            class="form-control"
+                            value="{{ end_date }}"
+                        >
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button
+                            type="submit"
+                            class="btn btn-primary w-100"
+                        >
+                            Apply
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </section>
+        {{ metrics([
+            ('applications', 'Total Loans', report.total_loans),
+            ('active', 'Active Loans', report.active_loans),
+            ('completed', 'Completed Loans', report.completed_loans),
+            ('pending', 'Pending Applications', report.pending_applications)
+        ], 'Loan Overview') }}
+        <h2>Financial Overview</h2>
+        <div class="offer-grid">
+            {% for kind, label, value, note in [
+                ('money', 'Total Principal Disbursed', report.total_principal_disbursed, 'Actual recorded disbursements.'),
+                ('money', 'Total Repayment Receivable', report.total_repayment_receivable, 'Scheduled installments for disbursed loans.'),
+                ('money', 'Total Outstanding Repayment Balance', report.outstanding_balance, 'Remaining installments for active loans.'),
+                ('money', 'Total Collections', report.total_collections, 'Excludes reversed payments.'),
+                ('count', 'Overdue Installments', report.overdue_installment_count, 'Unpaid or partially paid installments past due.'),
+                ('overdue', 'Total Overdue Balance', report.total_overdue_balance, 'Remaining balance of overdue installments.')
+            ] %}
+            <div class="account-panel report-value">
+                <h3>{{ label }}</h3>
+                <strong{% if kind != 'money' and value %} class="text-danger"{% endif %}>
+                    {{ value if kind == 'count' else '₱{:,.2f}'.format(value) }}
+                </strong>
+                <small>{{ note }}</small>
             </div>
+            {% endfor %}
         </div>
-
-        <!-- Selected Lender -->
-        <div class="card mb-4">
-            <div class="card-body">
-                <h5 class="card-title">Selected Lender</h5>
-                <h4>{{ selected_lender.name }}</h4>
-                <span class="badge bg-secondary">
-                    {{ selected_lender.status|capitalize }}
-                </span>
-            </div>
-        </div>
-
-        <!-- Loan Counts -->
-        <h5 class="mb-3">Loan Overview</h5>
-        <div class="row g-3">
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Loans</h6>
-                        <h3>{{ report.total_loans }}</h3>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Active Loans</h6>
-                        <h3>{{ report.active_loans }}</h3>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Completed Loans</h6>
-                        <h3>{{ report.completed_loans }}</h3>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Pending Applications</h6>
-                        <h3>{{ report.pending_applications }}</h3>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Financial Overview -->
-        <h5 class="mt-4 mb-3">Financial Overview</h5>
-        <div class="row g-3">
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Principal Disbursed</h6>
-                        <h3>&#8369;{{ "{:,.2f}".format(report.total_principal_disbursed) }}</h3>
-                        <small class="text-muted">
-                            Actual recorded disbursements.
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Repayment Receivable</h6>
-                        <h3>&#8369;{{ "{:,.2f}".format(report.total_repayment_receivable) }}</h3>
-                        <small class="text-muted">
-                            Scheduled installments for disbursed loans.
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Outstanding Repayment Balance</h6>
-                        <h3>&#8369;{{ "{:,.2f}".format(report.outstanding_balance) }}</h3>
-                        <small class="text-muted">
-                            Remaining installments for active loans.
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Collections</h6>
-                        <h3>&#8369;{{ "{:,.2f}".format(report.total_collections) }}</h3>
-                        <small class="text-muted">
-                            Excludes reversed payments.
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Overdue Installments</h6>
-                        <h3>{{ report.overdue_installment_count }}</h3>
-                        <small class="text-muted">
-                            Unpaid or partially paid installments past due.
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Overdue Balance</h6>
-                        <h3>&#8369;{{ "{:,.2f}".format(report.total_overdue_balance) }}</h3>
-                        <small class="text-muted">
-                            Remaining balance of overdue installments.
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Overdue Installments -->
-        <div class="card shadow-sm mt-4">
-            <div class="card-body">
-                <h5 class="card-title">Overdue Installments</h5>
-                <p class="text-muted">
-                    Unpaid or partially paid installments past their due dates.
-                </p>
-
-                {% if overdue_installments %}
-                    <div class="table-responsive">
-                        <table class="table table-striped table-hover">
-                            <thead>
+        <section class="account-panel report-overdue">
+            <h2>Overdue Installments</h2>
+            {% if overdue_installments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Loan ID</th>
+                                <th>Installment</th>
+                                <th>Due Date</th>
+                                <th>Amount Due</th>
+                                <th>Amount Paid</th>
+                                <th>Outstanding</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for installment in overdue_installments %}
                                 <tr>
-                                    <th>Loan ID</th>
-                                    <th>Installment</th>
-                                    <th>Due Date</th>
-                                    <th>Amount Due</th>
-                                    <th>Amount Paid</th>
-                                    <th>Outstanding</th>
+                                    <td>{{ installment.loan_id }}</td>
+                                    <td>{{ installment.installment_number }}</td>
+                                    <td>
+                                        {{ installment.due_date.strftime('%b %d, %Y') }}
+                                    </td>
+                                    <td>
+                                        &#8369;{{ "{:,.2f}".format(installment.amount_due) }}
+                                    </td>
+                                    <td>
+                                        &#8369;{{ "{:,.2f}".format(installment.amount_paid) }}
+                                    </td>
+                                    <td class="text-danger fw-bold">
+                                        &#8369;{{ "{:,.2f}".format(installment.outstanding_balance) }}
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {% for installment in overdue_installments %}
-                                    <tr>
-                                        <td>{{ installment.loan_id }}</td>
-                                        <td>{{ installment.installment_number }}</td>
-                                        <td>
-                                            {{ installment.due_date.strftime('%b %d, %Y') }}
-                                        </td>
-                                        <td>
-                                            &#8369;{{ "{:,.2f}".format(installment.amount_due) }}
-                                        </td>
-                                        <td>
-                                            &#8369;{{ "{:,.2f}".format(installment.amount_paid) }}
-                                        </td>
-                                        <td class="text-danger fw-bold">
-                                            &#8369;{{ "{:,.2f}".format(installment.outstanding_balance) }}
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% else %}
-                    <div class="alert alert-success mb-0">
-                        No overdue installments found.
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- Report Summary -->
-        <div class="card shadow-sm mt-4">
-            <div class="card-body">
-                <h5>Report Summary</h5>
-                <p class="mb-0 text-muted">
-                    This dashboard displays loan counts, actual disbursements,
-                    scheduled repayment receivables, outstanding balances,
-                    collections, and overdue installments for your lender.
-                </p>
-                <small class="text-muted">
-                    Date filters apply to recorded collections only.
-                    Other financial totals cover all applicable loan records.
-                </small>
-            </div>
-        </div>
-
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="loan-clear mb-0">
+                    {{ icon('completed') }} No overdue installments found.
+                </div>
+            {% endif %}
+        </section>
     {% endif %}
-
 </div>
 {% endblock %}

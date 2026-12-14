@@ -235,6 +235,33 @@ def test_owner_cannot_access_borrower_dashboard(nav_app, nav_client):
 # ------------------------------------------------------- logout preservation
 
 
+def make_admin(app):
+    with app.app_context():
+        user = User(email="admin@example.com", role=User.ROLE_ADMIN)
+        user.set_password("test-password")
+        db.session.add(user)
+        db.session.commit()
+        return user.get_id()
+
+
+@pytest.mark.parametrize("factory, dashboard, target", [
+    (make_borrower, "/borrower/", "/login?role=borrower"),
+    (make_owner, "/owner/", "/login?role=lender"),
+    (make_admin, "/admin/", "/admin/login"),
+])
+def test_confirmed_logout_returns_to_role_login(nav_app, nav_client, factory, dashboard, target):
+    force_login(nav_client, factory(nav_app))
+    page = nav_client.get(dashboard).text
+    assert 'data-bs-target="#logoutModal"' in page
+    assert 'data-bs-dismiss="modal">Cancel' in page
+    assert 'method="post" action="/logout"' in page
+    response = nav_client.post("/logout", data={"csrf_token": csrf_token(nav_client, dashboard)})
+    assert response.location == target
+    with nav_client.session_transaction() as session:
+        assert "_user_id" not in session
+    assert "logoutModal" not in nav_client.get(target).text
+
+
 def test_logout_still_requires_post(nav_app, nav_client):
     make_borrower(nav_app)
 

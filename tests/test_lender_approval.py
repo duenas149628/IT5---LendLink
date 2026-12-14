@@ -1,3 +1,4 @@
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 from app.services.loan_approval_service import approve_loan
@@ -39,15 +40,20 @@ def test_pending_page_shows_form_with_requested_terms(app, records, loans):
     assert 'value="15000.00"' in response.text
     assert 'value="2.0000"' in response.text
     assert 'value="6"' in response.text
+    for name in ("principal", "monthly_interest_rate", "term_months", "first_due_date"):
+        field = re.search(fr'<input[^>]*name="{name}"[^>]*>', response.text)
+        assert field
+        assert ("readonly" in field.group()) == (name != "first_due_date")
 
 
 def test_owner_approves_with_confirmed_terms(app, session, records, loans):
     client = signed_in(app, records["owner"])
     token = form_token(client, application_path(loans["mine"]))
 
+    due = date.today() + timedelta(days=45)
     response = client.post(
         approve_path(loans["mine"]),
-        data=approval_data(token, principal="12000.00", term_months="4"),
+        data=approval_data(token, first_due_date=due.isoformat()),
     )
 
     assert response.status_code == 302
@@ -55,10 +61,35 @@ def test_owner_approves_with_confirmed_terms(app, session, records, loans):
     session.expire_all()
     loan = session.get(Loan, loans["mine"])
     assert loan.status == "approved"
-    assert loan.principal == Decimal("12000.00")
-    assert loan.term_months == 4
-    assert len(loan.installments) == 4
+    assert loan.principal == Decimal("15000.00")
+    assert loan.monthly_interest_rate == Decimal("2.0000")
+    assert loan.term_months == 6
+    assert len(loan.installments) == 6
+    assert min(item.due_date for item in loan.installments) == due
     assert loan.approved_at is not None
+
+
+@pytest.mark.parametrize("change", [
+    {"principal": "12000.00"},
+    {"monthly_interest_rate": "5.0000"},
+    {"term_months": "4"},
+])
+def test_changed_terms_cannot_be_approved(app, session, records, loans, change):
+    client = signed_in(app, records["owner"])
+    token = form_token(client, application_path(loans["mine"]))
+    response = client.post(
+        approve_path(loans["mine"]),
+        data=approval_data(token, **change),
+        follow_redirects=True,
+    )
+    assert "submitted terms differ" in response.text
+    session.expire_all()
+    loan = session.get(Loan, loans["mine"])
+    assert loan.status == "pending"
+    assert loan.installments == []
+    assert loan.principal == Decimal("15000.00")
+    assert loan.monthly_interest_rate == Decimal("2.0000")
+    assert loan.term_months == 6
 
 
 def test_approved_page_hides_the_form(app, records, loans):
@@ -167,6 +198,8 @@ def test_application_cannot_be_approved_twice(app, session, records, loans):
     assert len(session.get(Loan, loans["mine"]).installments) == 6
 
 def test_owner_can_approve_a_120_month_term(app, session, records, loans):
+    session.get(Loan, loans["mine"]).term_months = 120
+    session.commit()
     client = signed_in(app, records["owner"])
     token = form_token(client, application_path(loans["mine"]))
 

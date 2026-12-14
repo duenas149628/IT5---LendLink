@@ -24,6 +24,7 @@ def approve_loan(
             select(Loan)
             .where(Loan.id == loan_id)
             .with_for_update()
+            .execution_options(populate_existing=True)
         ).scalar_one_or_none()
 
         if loan is None:
@@ -69,19 +70,26 @@ def approve_loan(
                 "First due date must be a date, not a datetime."
             )
 
+        if (
+            principal != loan.principal
+            or rate != loan.monthly_interest_rate
+            or term_months != loan.term_months
+        ):
+            raise ValueError(
+                "The submitted terms differ from the application. "
+                "Review the original terms before approving."
+            )
+
         if loan.installments:
             raise ValueError("A repayment schedule already exists.")
 
         schedule = generate_schedule(
-            principal=principal,
-            monthly_interest_rate=rate,
-            term_months=term_months,
+            principal=loan.principal,
+            monthly_interest_rate=loan.monthly_interest_rate,
+            term_months=loan.term_months,
             first_due_date=first_due_date,
         )
 
-        loan.principal = principal.quantize(Decimal("0.01"))
-        loan.monthly_interest_rate = rate
-        loan.term_months = term_months
         loan.status = "approved"
         loan.approved_at = datetime.now(timezone.utc)
 

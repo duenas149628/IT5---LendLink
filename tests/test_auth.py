@@ -69,7 +69,7 @@ def registration_data(**overrides):
         "last_name": "Borrower",
         "email": "new@example.com",
         "phone": "",
-        "address": "",
+        "address": "12 Rizal St, Cebu City",
         "password": "test-password",
         "confirm_password": "test-password",
     }
@@ -116,6 +116,9 @@ def test_duplicate_email_is_rejected(auth_app, client):
     "overrides",
     [
         {"email": "not-an-email"},
+        {"address": ""},
+        {"address": "    "},
+        {"address": "A" * 256},
         {"password": "short", "confirm_password": "short"},
         {"confirm_password": "different-password"},
     ],
@@ -211,7 +214,6 @@ def test_logout_with_csrf_token_succeeds(client):
 def test_registration_without_optional_fields(auth_app, client):
     data = registration_data()
     del data["phone"]
-    del data["address"]
 
     response = post_form(client, "/register", data)
 

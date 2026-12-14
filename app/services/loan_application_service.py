@@ -83,6 +83,8 @@ def submit_loan_application(
 
         if borrower is None:
             raise ValueError("Borrower profile not found.")
+        if not (borrower.address or "").strip():
+            raise ValueError("Add your residential address on your dashboard before applying.")
 
         # Generate a persistent application submission key.
         if submission_nonce is not None:

@@ -45,6 +45,19 @@ def application_data(session, active_loan):
     }
 
 
+def test_borrower_needs_address_before_applying(session, application_data):
+    borrower = session.get(BorrowerProfile, application_data["borrower_profile_id"])
+    borrower.address = "   "
+    session.commit()
+    with pytest.raises(ValueError, match="residential address"):
+        submit_loan_application(
+            actor_user_id=application_data["borrower_user_id"],
+            offering_id=application_data["offering_id"],
+            requested_amount=Decimal("10000.00"),
+            term_months=6,
+        )
+
+
 def test_submit_loan_application(session, application_data):
     loan = submit_loan_application(
         actor_user_id=application_data["borrower_user_id"],
@@ -208,6 +221,9 @@ def test_offering_update_preserves_existing_loan_terms(
     )
 
     loan_id = loan.id
+
+    loan.status = "rejected"
+    session.commit()
 
     update_loan_offering(
         offering_id=application_data["offering_id"],

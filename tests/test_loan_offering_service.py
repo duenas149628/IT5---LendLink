@@ -34,6 +34,13 @@ def offering(session, offering_data):
     return create_loan_offering(**offering_data)
 
 
+def test_missing_business_address_blocks_new_offering(session, offering_data):
+    session.get(Lender, offering_data["lender_id"]).business_address = None
+    session.commit()
+    with pytest.raises(ValueError, match="business address"):
+        create_loan_offering(**offering_data)
+
+
 def test_create_loan_offering(session, offering_data):
     offering = create_loan_offering(**offering_data)
 

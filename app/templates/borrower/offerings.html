@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_dashboard.html" import icon %}
+{% from "_business_location.html" import location %}
 {% block title %}Available Loan Offerings | LendLink{% endblock %}
 {% block content %}
 <div class="account-view portfolio catalog mx-auto">
@@ -22,6 +23,7 @@
             <article class="account-panel offer-card">
                 <div class="offer-provider">{{ icon('profile') }} {{ offering.lender.name }}</div>
                 <h2>{{ offering.name }}</h2>
+                {{ location(offering.lender) }}
                 <p>{{ offering.description or "No description available." }}</p>
                 <dl>
                     <dt>Loan Amount:</dt>

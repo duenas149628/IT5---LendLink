@@ -9,8 +9,10 @@ from app.lender.forms import LoanOfferingForm, LoanOfferingStatusForm
 from app.models import Lender, Loan, LoanOffering, User
 from app.services.authorization_service import approved_lender_scope
 from app.services.loan_offering_service import (
+    FINANCIAL_FIELDS,
     create_loan_offering,
     delete_unused_offering,
+    offering_terms_locked,
     update_loan_offering,
     set_loan_offering_status,
 )
@@ -96,6 +98,9 @@ def create_offering(lender_id):
     require_owner()
 
     owned_lender = owned_lender_or_404(lender_id)
+    if not (owned_lender.business_address or "").strip():
+        flash("Add your business address before creating a loan offering.", "warning")
+        return redirect(url_for("lender.profile", lender_id=lender_id))
     form = LoanOfferingForm()
 
     def render_page(status=200):
@@ -156,8 +161,16 @@ def edit_offering(offering_id):
     form = LoanOfferingForm(obj=offering)
 
     def render_page(status=200):
+        locked = offering_terms_locked(offering_id)
+        if locked:
+            for key in FINANCIAL_FIELDS:
+                field = form[key]
+                # Restore saved values after a rejected or stale submission.
+                field.process(None, getattr(offering, key))
+                field.render_kw = {**(field.render_kw or {}), "readonly": True}
         return render_template(
             "lender/offering_form.html",
+            terms_locked=locked,
             lender=owned_lender,
             offering=offering,
             form=form,

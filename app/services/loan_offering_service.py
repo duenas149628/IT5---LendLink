@@ -2,6 +2,7 @@
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
+from sqlalchemy.orm import contains_eager
 
 from app.extensions import db
 from app.models import Lender, Loan, LoanOffering
@@ -174,6 +175,9 @@ def create_loan_offering(
 
     try:
         require_lender_access(actor_user_id, lender_id)
+        lender = db.session.get(Lender, lender_id)
+        if not (lender.business_address or "").strip():
+            raise ValueError("Add your business address before creating a loan offering.")
 
         data = _validate_offering_data(
             name,
@@ -199,6 +203,22 @@ def create_loan_offering(
     except Exception:
         db.session.rollback()
         raise
+
+
+FINANCIAL_FIELDS = (
+    "minimum_amount", "maximum_amount", "monthly_interest_rate",
+    "minimum_term_months", "maximum_term_months",
+)
+
+
+def offering_terms_locked(offering_id: int, *, for_update=False) -> bool:
+    query = select(Loan.id).where(
+        Loan.loan_offering_id == offering_id,
+        Loan.status.in_(("pending", "approved", "active")),
+    ).limit(1)
+    if for_update:
+        query = query.with_for_update()
+    return db.session.scalar(query) is not None
 
 
 def update_loan_offering(
@@ -239,6 +259,14 @@ def update_loan_offering(
             minimum_term_months,
             maximum_term_months,
         )
+
+        # Submission takes the same offering lock. Recheck after acquiring it
+        # in case a borrower applied while the lender had the form open.
+        if any(data[key] != getattr(offering, key) for key in FINANCIAL_FIELDS):
+            if offering_terms_locked(offering_id, for_update=True):
+                raise ValueError(
+                    "Financial terms are locked. No changes were saved."
+                )
 
         for field, value in data.items():
             setattr(offering, field, value)
@@ -326,6 +354,8 @@ def get_available_loan_offerings(
             Lender.status == Lender.STATUS_APPROVED,
         )
     )
+
+    statement = statement.options(contains_eager(LoanOffering.lender))
 
     if lender_id is not None:
         statement = statement.where(

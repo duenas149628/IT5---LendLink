@@ -1,5 +1,6 @@
 
 from flask_wtf import FlaskForm
+from app.location_form import BorrowerAddressForm, BusinessLocationForm
 from wtforms import (
     EmailField,
     PasswordField,
@@ -37,7 +38,7 @@ class LoginForm(FlaskForm):
     submit = SubmitField("Log In")
 
 
-class RegistrationForm(FlaskForm):
+class RegistrationForm(BorrowerAddressForm):
     first_name = StringField(
         "First Name",
         filters=[strip_text],
@@ -58,11 +59,6 @@ class RegistrationForm(FlaskForm):
         filters=[strip_text],
         validators=[Length(max=30)],
     )
-    address = StringField(
-        "Address",
-        filters=[strip_text],
-        validators=[Length(max=255)],
-    )
     password = PasswordField(
         "Password",
         validators=[DataRequired(), Length(min=8, max=128)],
@@ -77,7 +73,7 @@ class RegistrationForm(FlaskForm):
     submit = SubmitField("Create Account")
 
 
-class LenderRegistrationForm(FlaskForm):
+class LenderRegistrationForm(BusinessLocationForm):
     name = StringField(
         "Lending Business Name",
         filters=[strip_text],

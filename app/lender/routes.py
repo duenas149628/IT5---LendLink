@@ -100,6 +100,7 @@ def profile(lender_id):
 
         owned_lender.name = form.name.data.strip()
         owned_lender.description = description or None
+        owned_lender.business_address = form.business_address.data
 
         try:
             db.session.commit()

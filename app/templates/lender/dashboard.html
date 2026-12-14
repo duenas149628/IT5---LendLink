@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% from "_business_location.html" import location %}
 
 {% block title %}Lender dashboard | LendLink{% endblock %}
 
@@ -19,6 +20,7 @@
                 <span class="review-state {{ lender.status }}">{{ lender.status | title }}</span>
             </div>
             <p class="mb-0">{{ lender.description or "No description provided." }}</p>
+            {% if lender.business_address %}{{ location(lender) }}{% endif %}
         </div>
         <div class="account-details">
             {% if lender.status == 'pending' %}

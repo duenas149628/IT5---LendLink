@@ -226,6 +226,11 @@ body {
 .bar-identity span { display: block; font-size: .8rem; color: #51647a; }
 .site-bar .bar-logout { gap: 7px; font-size: .86rem; font-weight: 600; border: 1px solid #d4dfec; border-radius: 9px; padding: 9px 12px; margin-left: 6px; white-space: nowrap; }
 .site-bar .bar-logout:hover { background: #f3f6fb; border-color: #9eb1c9; }
+.logout-panel { border: 0; border-radius: 18px; color: #132b49; box-shadow: 0 16px 48px #10284f30; }
+.logout-symbol { display: inline-flex; background: #ffebed; color: #b92d42; padding: 12px; border-radius: 14px; }
+.logout-panel .btn { border-radius: 9px; padding: 9px 20px; font-weight: 600; }
+.business-location { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 16px; color: #465e77; font-size: .9rem; overflow-wrap: anywhere; }
+.business-location svg { flex-shrink: 0; margin-top: 2px; }
 @media (min-width: 992px) {
     .bar-identity span { max-width: clamp(110px, 14vw, 190px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
@@ -308,4 +313,56 @@ body {
 @media (max-width: 575px) {
     .auth-pair { grid-template-columns: 1fr; gap: 0; }
     .offer-card { padding: 18px; }
+}
+
+/* Account directories, applications and collections */
+.catalog.owner-view { --action: #165abb; }
+.borrower-home .portfolio-body { align-items: stretch; }
+.borrower-home .portfolio-link { padding: 15px 8px; }
+.borrower-home .portfolio-link:hover { background: #f0faf7; text-decoration: none; }
+.borrower-home .portfolio-link :is(svg, span) { color: #076c63; }
+.borrower-home .stat-offers dd { color: #076c63; font-variant-numeric: tabular-nums; }
+.balance-note { display: block; padding: 12px; background: #f3f7fa; border-radius: 10px; color: #496078; }
+.loan-notice > * { margin-bottom: var(--gap); border-radius: 14px; }
+.records .account-panel, .report-filter, .report-overdue { margin-top: 20px; padding: clamp(18px, 2.4vw, 28px); }
+.record, .payment-row, .record-terms { display: grid; align-items: center; gap: 20px; }
+.record { grid-template-columns: minmax(0, 1fr) minmax(350px, 1.25fr) auto; }
+.records h2, .report-view h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; }
+.record h2 { margin: 5px 0 8px; }
+.records small, .record-terms dt, .report-value small { display: block; color: #536980; font-size: .85rem; font-weight: 500; }
+.record-terms { grid-template-columns: 1.2fr 1.1fr .8fr; margin: 0; gap: 12px; }
+.record-terms dd, .payment-row strong { display: block; margin: 4px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.records .btn.auth-submit { padding: 10px 16px; font-size: .92rem; }
+.record-note { grid-column: 1/-1; display: flex; gap: 12px; align-items: center; padding-top: 16px; border-top: 1px solid #e4ebf3; color: #465e77; font-size: .92rem; }
+.record .review-state, .payment-list h2 span { display: inline-block; font-size: .81rem; padding: 5px 12px; flex-shrink: 0; }
+.review-state.active, .payment-list h2 span { background: #e8f2ff; color: #1555ae; border-radius: 24px; }
+.review-state.completed { color: #593ca2; background: #efeaff; }
+.payment-list h2 { margin-bottom: 18px; }
+.payment-row { grid-template-columns: 1fr 1fr .8fr auto; border-top: 1px solid #e4ebf3; padding: 18px 0; }
+.payment-row:last-child { padding-bottom: 0; }
+.report-filter .form-label { font-size: .9rem; font-weight: 600; }
+.report-filter :is(input, select, button) { min-height: 44px; border-radius: 9px; }
+.report-filter button { background: var(--action); font-weight: 600; }
+.report-view .offer-grid { margin-top: 16px; gap: var(--gap); }
+.report-value { display: flex; flex-direction: column; padding: var(--gap); }
+.report-value h3 { color: #475e77; font-size: .95rem; font-weight: 600; margin-bottom: auto; }
+.report-value strong { font-size: clamp(1.25rem, 2vw, 1.65rem); margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+.report-overdue h2 { margin-bottom: 18px; }
+.report-overdue :is(th, td) { white-space: nowrap; padding: 12px; font-variant-numeric: tabular-nums; }
+.report-overdue th { background: #f2f6fb; color: #435d78; font-size: .9rem; }
+.report-overdue tr > :nth-child(n+4) { text-align: right; }
+@media (max-width: 991px) {
+    .record, .payment-row { grid-template-columns: 1fr auto; }
+    .record-terms { grid-row: 2; grid-column: 1/-1; }
+    .payment-row > :nth-child(even) { text-align: right; }
+}
+@media (max-width: 575px) {
+    .record, .payment-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .payment-row > :nth-child(even) { text-align: left; }
+    .record-note { grid-row: 3; align-items: start; }
+    .record-terms { grid-template-columns: 1fr; gap: 6px; }
+    .record-terms > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .record-terms dd { margin: 0; text-align: right; }
+    .borrower-home .stat-offers { grid-column: 1/-1; grid-row: 1; }
+    .borrower-home .stat-alert { grid-column: 1/-1; }
 }

@@ -22,3 +22,22 @@
     {% endfor %}
 </dl>
 {% endmacro %}
+
+{% macro page_header(title, subtitle, borrower=false) %}
+<a class="catalog-back" href="{{ url_for('borrower.dashboard' if borrower else 'lender.dashboard') }}">← Back to Dashboard</a>
+<header class="business-head{% if borrower %} borrower-head{% endif %}">
+    <div>
+        <h1>{{ title }}</h1>
+        <p>{{ subtitle }}</p>
+    </div>
+    {% if caller is defined %}{{ caller() }}{% endif %}
+</header>
+{% endmacro %}
+
+{% macro terms(loan) %}
+<dl class="record-terms">
+    <div><dt>Loan Amount</dt><dd>₱{{ "{:,.2f}".format(loan.principal) }}</dd></div>
+    <div><dt>Monthly Interest</dt><dd>{{ "{:.4f}".format(loan.monthly_interest_rate) }}%</dd></div>
+    <div><dt>Term</dt><dd>{{ loan.term_months }} {{ 'month' if loan.term_months == 1 else 'months' }}</dd></div>
+</dl>
+{% endmacro %}

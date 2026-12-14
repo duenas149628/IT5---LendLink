@@ -206,12 +206,7 @@ def test_reports_dashboard_displays_net_collections(
 
     html = response.get_data(as_text=True)
 
-    assert re.search(
-        r"Total Collections</h6>\s*<h3>&#8369;400\.00</h3>",
-        html,
-    )
-
-    assert re.search(
-        r"Total Outstanding Repayment Balance</h6>\s*<h3>&#8369;2,600\.00</h3>",
-        html,
-    )
+    # Verify the displayed label and amount independently of heading styles.
+    text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
+    assert "Total Collections ₱400.00 " in text
+    assert "Total Outstanding Repayment Balance ₱2,600.00 " in text

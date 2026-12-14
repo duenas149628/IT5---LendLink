@@ -22,10 +22,11 @@ from wtforms.validators import (
     ValidationError,
 )
 
+from app.location_form import BusinessLocationForm
 from app.services.loan_limits import MAX_AMOUNT, MAX_RATE, MAX_TERM
 
 
-class LenderProfileForm(FlaskForm):
+class LenderProfileForm(BusinessLocationForm):
     name = StringField(
         "Lender name",
         validators=[DataRequired(), Length(max=150)],

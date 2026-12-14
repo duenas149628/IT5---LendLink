@@ -84,6 +84,7 @@ def other_offering(session):
 
     lender = Lender(
         name="Restricted Lender",
+        business_address="Other Street",
         status="approved",
         owner_user_id=owner.id,
     )
@@ -152,6 +153,17 @@ def test_empty_offering_list(
 
     assert response.status_code == 200
     assert "No loan offerings yet" in response.text
+
+
+def test_lender_without_address_is_sent_to_profile(app, session, active_loan, lender_id):
+    session.get(Lender, lender_id).business_address = None
+    session.commit()
+    client = signed_in(app, active_loan["owner_user_id"])
+    base = f"/owner/lenders/{lender_id}"
+    assert "Add business address" in client.get(f"{base}/offerings").text
+    response = client.get(f"{base}/offerings/create")
+    assert response.location == f"{base}/profile"
+    assert session.get(Loan, active_loan["loan_id"]).status == "active"
 
 
 def test_owner_can_open_create_form(
@@ -250,6 +262,40 @@ def test_owner_can_update_offering(
     assert updated.monthly_interest_rate == Decimal("3.0000")
     assert updated.maximum_term_months == 18
     assert session.query(LoanOffering).count() == 1
+
+
+@pytest.mark.parametrize("status", ["pending", "approved", "active"])
+def test_only_descriptive_edits_allowed_during_open_loans(
+    app, session, active_loan, offering, status
+):
+    client = signed_in(app, active_loan["owner_user_id"])
+    path = f"/owner/offerings/{offering.id}/edit"
+    data = valid_form_data()
+    data["csrf_token"] = form_token(client, path)
+    loan = session.get(Loan, active_loan["loan_id"])
+    loan.loan_offering_id = offering.id
+    loan.status = status
+    session.commit()
+
+    data.update(name="Renamed loan", description="New description")
+    response = client.post(path, data={**data, "maximum_amount": "60000.00"})
+    assert response.status_code == 400
+    assert "Financial terms are locked" in response.text
+    assert offering.name == "Personal Loan"
+    assert offering.maximum_amount == Decimal("50000.00")
+
+    page = client.get(path).text
+    assert "Only the name and description" in page
+    assert len(re.findall(r"<input[^>]*\breadonly\b", page)) == 5
+    assert client.post(path, data=data).status_code == 302
+    assert offering.name == "Renamed loan"
+    assert offering.description == "New description"
+
+    loan.status = "completed" if status == "active" else "rejected"
+    session.commit()
+    assert "Only the name and description" not in client.get(path).text
+    assert client.post(path, data={**data, "maximum_amount": "60000.00"}).status_code == 302
+    assert offering.maximum_amount == Decimal("60000.00")
 
 
 def test_delete_unused_offering(app, session, active_loan, offering, other_offering):
@@ -735,16 +781,17 @@ def test_offering_update_preserves_existing_loan_terms(
 
     response = client.post(path, data=data)
 
-    assert response.status_code == 302
+    assert response.status_code == 400
+    assert "Financial terms are locked" in response.text
 
     session.expire_all()
 
     unchanged = session.get(Loan, loan_id)
     updated = session.get(LoanOffering, offering_id)
 
-    assert updated.monthly_interest_rate == Decimal("4.0000")
-    assert updated.minimum_amount == Decimal("15000.00")
-    assert updated.minimum_term_months == 9
+    assert updated.monthly_interest_rate == Decimal("2.0000")
+    assert updated.minimum_amount == Decimal("5000.00")
+    assert updated.minimum_term_months == 3
 
     assert unchanged.loan_offering_id == offering_id
     assert unchanged.principal == Decimal("10000.00")
@@ -874,7 +921,8 @@ def test_offering_changes_preserve_repayment_schedule(
 
     response = client.post(edit_path, data=data)
 
-    assert response.status_code == 302
+    assert response.status_code == 400
+    assert "Financial terms are locked" in response.text
 
     list_path = (
         f"/owner/lenders/{offering.lender_id}/offerings"
@@ -907,6 +955,6 @@ def test_offering_changes_preserve_repayment_schedule(
 
     updated = session.get(LoanOffering, offering_id)
 
-    assert updated.monthly_interest_rate == Decimal("5.0000")
-    assert updated.maximum_term_months == 24
+    assert updated.monthly_interest_rate == Decimal("2.0000")
+    assert updated.maximum_term_months == 12
     assert updated.is_active is True

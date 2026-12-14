@@ -15,6 +15,12 @@
     >
 </head>
 <body class="bg-light">
+    {% macro logout_icon(size) %}
+        <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 4H4v16h6m0-8h11m-5-5 5 5-5 5"/>
+        </svg>
+    {% endmacro %}
     {% macro nav_item(endpoint, label, selected) %}
         <a class="nav-link" href="{{ url_for(endpoint) }}"
            {% if selected %}aria-current="{{ 'page' if request.endpoint == endpoint else 'location' }}"{% endif %}>{{ label }}</a>
@@ -69,31 +75,39 @@
                         <strong>{{ {'borrower':'Borrower', 'owner':'Lender', 'admin':'Administrator'}[current_user.role] }}</strong>
                         <span title="{{ current_user.email }}">{{ current_user.email }}</span>
                     </div>
-                    <form
-                        method="post"
-                        action="{{ url_for('auth.logout') }}"
-                        class="d-inline"
-                    >
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        >
-                        <button
-                            class="btn bar-logout"
-                            type="submit"
-                        >
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M10 4H4v16h6m0-8h11m-5-5 5 5-5 5"/>
-                            </svg>
-                            Log out
-                        </button>
-                    </form>
+                    <button class="btn bar-logout" type="button" data-bs-toggle="modal"
+                            data-bs-target="#logoutModal" aria-haspopup="dialog">
+                        {{ logout_icon(17) }}
+                        Log out
+                    </button>
                 </div>
             </div>
             {% endif %}
         </div>
     </nav>
+
+    {% if current_user.is_authenticated %}
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true"
+         aria-labelledby="logoutTitle" aria-describedby="logoutMessage">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" action="{{ url_for('auth.logout') }}" class="modal-content logout-panel">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <span class="logout-symbol">{{ logout_icon(24) }}</span>
+                    <h2 class="h4 fw-bold mt-3" id="logoutTitle">Confirm logout</h2>
+                    <p id="logoutMessage" class="mb-0">
+                        Are you sure you want to log out of LendLink?
+                        <span class="d-block text-secondary mt-1">Any unsaved changes may be lost.</span>
+                    </p>
+                </div>
+                <div class="modal-footer px-4 py-3">
+                    <button class="btn btn-light border" type="button" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-danger" type="submit">Log out</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
 
     <main class="container py-5">
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -119,5 +133,20 @@
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
     ></script>
+    {% if current_user.is_authenticated %}
+    <script>
+        const logoutModal = document.getElementById('logoutModal');
+        logoutModal.addEventListener('shown.bs.modal', () => {
+            logoutModal.querySelector('[data-bs-dismiss]').focus();
+        });
+        if (!window.bootstrap?.Modal) {
+            document.querySelector('[data-bs-target="#logoutModal"]').addEventListener('click', () => {
+                if (window.confirm(logoutModal.querySelector('#logoutMessage').innerText.trim())) {
+                    logoutModal.querySelector('form').requestSubmit();
+                }
+            });
+        }
+    </script>
+    {% endif %}
 </body>
 </html>

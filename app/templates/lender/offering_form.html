@@ -69,6 +69,15 @@
             <div class="alert alert-danger">{{ error }}</div>
             {% endfor %}
 
+            {% if terms_locked %}
+            <div class="alert alert-info">
+                <strong>Only the name and description can be edited.</strong>
+                Amounts, interest rate and repayment terms are locked while this
+                offering has pending or approved applications or active loans.
+                To offer different terms, create a new loan offering.
+            </div>
+            {% endif %}
+
             <h2 class="h5 mb-3">Offering information</h2>
 
             {{ render_field(

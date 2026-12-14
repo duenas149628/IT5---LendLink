@@ -43,6 +43,7 @@ def client(registration_app):
 def registration_data(**overrides):
     data = {
         "name": "Test Lending Business",
+        "business_address": "25 Mabini St, Cebu City",
         "description": "A synthetic lending business.",
         "email": "lender@example.com",
         "password": TEST_PASSWORD,
@@ -69,6 +70,20 @@ def post_registration(client, **overrides):
     data["csrf_token"] = csrf_token(client)
 
     return client.post(REGISTER_URL, data=data)
+
+
+def test_registration_stores_public_address(registration_app, client):
+    response = post_registration(client, business_address="  25 Mabini St, Cebu City  ")
+    assert response.status_code == 302
+    with registration_app.app_context():
+        lender = db.session.scalar(select(Lender))
+        assert lender.business_address == "25 Mabini St, Cebu City"
+        assert lender.description == "A synthetic lending business."
+
+
+def test_long_address_is_rejected(registration_app, client):
+    post_registration(client, business_address="A" * 301)
+    assert record_counts(registration_app)["lenders"] == 0
 
 
 def record_counts(app):
@@ -224,6 +239,8 @@ def test_registration_without_description(
         {"name": ""},
         {"name": "   "},
         {"name": "A" * 151},
+        {"business_address": ""},
+        {"business_address": "   "},
         {"description": "A" * 2001},
         {"email": ""},
         {"email": "not-an-email"},

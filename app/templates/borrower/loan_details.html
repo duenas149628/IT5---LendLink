@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% from "_business_location.html" import location %}
 
 {% block title %}Loan Details | LendLink{% endblock %}
 
@@ -33,6 +34,7 @@
                 <div class="col-md-6">
                     <strong>Lender</strong>
                     <p>{{ loan.lender.name }}</p>
+                    {{ location(loan.lender) }}
                 </div>
 
                 <div class="col-md-6">

@@ -1,0 +1,7 @@
+<div class="auth-field mb-3">
+    {{ form.business_address.label(class="form-label") }} <small class="text-secondary">(required)</small>
+    {{ form.business_address(class="form-control", maxlength=300, aria_describedby="address-help",
+                             placeholder="Building no., street, barangay, city or municipality, province") }}
+    <small id="address-help" class="form-text">Enter a public business address where borrowers can visit for loan disbursements or payments.</small>
+    {% for error in form.business_address.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+</div>

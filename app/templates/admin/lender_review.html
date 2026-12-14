@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% from "_business_location.html" import location %}
 
 {% block title %}Review lender | LendLink{% endblock %}
 
@@ -29,6 +30,8 @@
 
                 <dt class="col-sm-4">Business name</dt>
                 <dd class="col-sm-8">{{ lender.name }}</dd>
+                <dt class="col-sm-4">Business location</dt>
+                <dd class="col-sm-8">{{ location(lender) }}</dd>
 
                 <dt class="col-sm-4">Owner email</dt>
                 <dd class="col-sm-8">{{ lender.owner.email }}</dd>

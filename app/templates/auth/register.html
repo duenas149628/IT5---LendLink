@@ -9,7 +9,7 @@
         {{ field(form.last_name, autocomplete="family-name") }}
     </div>
     {{ field(form.phone, autocomplete="tel", placeholder="Optional") }}
-    {{ field(form.address, autocomplete="street-address", placeholder="Optional") }}
+    {{ field(form.address, hint="Required. Your address is not publicly listed.", autocomplete="street-address", maxlength=255, placeholder="House no., street, barangay, city or municipality, province") }}
     <h2>Account details</h2>
     {{ field(form.email, autocomplete="email") }}
 {% endblock %}

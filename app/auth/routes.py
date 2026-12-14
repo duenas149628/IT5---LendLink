@@ -131,7 +131,7 @@ def register():
             first_name=form.first_name.data,
             last_name=form.last_name.data,
             phone=form.phone.data or None,
-            address=form.address.data or None,
+            address=form.address.data,
             user=user,
         )
 
@@ -179,6 +179,7 @@ def register_lender():
         lender = Lender(
             name=form.name.data,
             description=form.description.data or None,
+            business_address=form.business_address.data,
             status=Lender.STATUS_PENDING,
             owner=user,
         )

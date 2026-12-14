@@ -53,6 +53,7 @@ def active_loan(session):
 
     lender = Lender(
         name="Test Lender",
+        business_address="25 Mabini St, Cebu City",
         status="approved",
         owner_user_id=owner.id,
     )
@@ -63,6 +64,7 @@ def active_loan(session):
         user_id=borrower_user.id,
         first_name="Test",
         last_name="Borrower",
+        address="12 Rizal St, Cebu City",
     )
     session.add(borrower)
     session.flush()

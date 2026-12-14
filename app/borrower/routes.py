@@ -21,6 +21,7 @@ from secrets import token_urlsafe
 from app.borrower import borrower
 from app.extensions import db
 from app.borrower.forms import LoanApplicationForm
+from app.location_form import BorrowerAddressForm
 from app.services.datetime_utils import ph_today
 from app.services.installment_status import determine_installment_status
 
@@ -65,6 +66,26 @@ def borrower_required(view):
     return wrapped_view
 
 
+@borrower.post("/address")
+@borrower_required
+def save_address():
+    form = BorrowerAddressForm()
+    if not form.validate_on_submit():
+        if form.csrf_token.errors:
+            abort(400)
+        flash(form.address.errors[0], "danger")
+    else:
+        current_user.borrower_profile.address = form.address.data
+        try:
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Your address could not be saved. Please try again.", "danger")
+        else:
+            flash("Residential address saved.", "success")
+    return redirect(url_for("borrower.dashboard", _anchor="address-editor"))
+
+
 # BORROWER DASHBOARD
 @borrower.route("/")
 @borrower_required
@@ -98,6 +119,7 @@ def dashboard():
 
     return render_template(
         "borrower/dashboard.html",
+        address_form=BorrowerAddressForm(obj=profile),
         profile=profile,
         active_loan_count=warnings["active_loan_count"],
         pending_count=pending_count,

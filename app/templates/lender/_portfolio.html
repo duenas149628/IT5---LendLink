@@ -1,4 +1,5 @@
 {% from "_dashboard.html" import icon, metrics %}
+{% from "_business_location.html" import location %}
 <section class="business mb-5">
     <header class="business-head">
         <div>
@@ -9,8 +10,17 @@
                 <small>Last checked: {{ checked_at.strftime('%b %d, %Y at %I:%M:%S %p') }} PHT</small>
             {% endif %}
         </div>
+        {% if lender.business_address %}
         <a class="btn btn-light" href="{{ url_for('lender.create_offering', lender_id=lender.id) }}">＋ Create loan offering</a>
+        {% else %}
+        <a class="btn btn-light" href="{{ url_for('lender.profile', lender_id=lender.id) }}">Add business address →</a>
+        {% endif %}
     </header>
+    {% if lender.business_address %}
+        {{ location(lender) }}
+    {% else %}
+        <p class="alert alert-warning mt-3">Add your business address in Manage Profile before creating a new loan offering.</p>
+    {% endif %}
     {{ metrics([
         ('offers', 'Active offerings', portfolio.offers),
         ('pending', 'Pending applications', portfolio.counts.get('pending', 0)),

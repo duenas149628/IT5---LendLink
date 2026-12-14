@@ -6,6 +6,7 @@
     <h2>Business information</h2>
     {{ field(form.name, autocomplete="organization", maxlength=150) }}
     {{ field(form.description, rows=3, maxlength=2000, placeholder="Optional. Maximum 2,000 characters.") }}
+    {% include "_location_editor.html" %}
     <h2>Owner account</h2>
     {{ field(form.email, autocomplete="email") }}
 {% endblock %}
