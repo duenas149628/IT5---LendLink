@@ -1,0 +1,21 @@
+{% macro mark() %}
+<span class="lender-mark" aria-hidden="true">
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M3 9V7l9-5 9 5v2H3Zm2 3v6m5-6v6m4-6v6m5-6v6M3 21h18"/>
+    </svg>
+</span>
+{% endmacro %}
+
+{% macro heading(title, subtitle) %}
+<header class="business-head lender-heading">
+    <div class="lender-identity">
+        {{ mark() }}
+        <div>
+            <h1 class="h2 mb-1">{{ title }}</h1>
+            <p>{{ subtitle }}</p>
+        </div>
+    </div>
+    {% if caller is defined %}{{ caller() }}{% endif %}
+</header>
+{% endmacro %}

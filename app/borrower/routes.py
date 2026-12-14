@@ -19,6 +19,7 @@ from itsdangerous import URLSafeTimedSerializer, BadData
 from secrets import token_urlsafe
 
 from app.borrower import borrower
+from app.services.collateral import serve_photo
 from app.extensions import db
 from app.borrower.forms import LoanApplicationForm
 from app.location_form import BorrowerAddressForm
@@ -391,6 +392,8 @@ def confirm_application(offering_id):
             requested_amount=requested_amount,
             term_months=term_months,
             submission_nonce=nonce,
+            collateral_description=request.form.get("collateral_description"),
+            collateral_photo=request.files.get("collateral_photo"),
         )
 
         flash(
@@ -411,7 +414,7 @@ def confirm_application(offering_id):
         db.session.rollback()
         flash(str(exc), "danger")
 
-    except SQLAlchemyError:
+    except (SQLAlchemyError, OSError):
         db.session.rollback()
 
         current_app.logger.exception(
@@ -475,6 +478,9 @@ def loan_details(loan_id):
 
     if loan is None:
         abort(404)
+
+    if request.args.get("photo") == "collateral":
+        return serve_photo(loan)
 
     installments = []
     payments = []

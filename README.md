@@ -139,6 +139,19 @@ Never commit `.env` or share its credentials.
 
 ## 7. Database Migrations
 
+### Collateral photos
+
+Revision `d40e8a07c1be` adds two optional fields to `loans`. Apply it before
+running the updated app. Install the current requirements for Pillow support.
+
+Borrowers can add an item description and one photo when confirming a repayment
+preview. The app accepts JPEG, PNG and WebP images up to 5 MB and 25 megapixels.
+It stores a resized JPEG under `instance/collateral/` and saves only the filename
+in MySQL. Keep this directory private, writable and persistent. Back it up
+alongside the database. Deployments with multiple app instances need shared
+storage at that path. The app does not track physical custody or returns.
+
+
 The project uses Flask-Migrate and Alembic to manage database schema changes.
 
 Check the current migration revision:

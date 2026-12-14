@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_lender_identity.html" import heading, mark %}
 {% from "_business_location.html" import location %}
 {% from "_dashboard.html" import icon, page_header %}
 {% block title %}Available Lenders | LendLink{% endblock %}
@@ -9,8 +10,11 @@
     {% endcall %}
     <div class="offer-grid">
         {% for lender in lenders %}
-        <article class="account-panel offer-card">
-            <div class="offer-provider">{{ icon('completed') }} Approved Lender</div>
+        <article class="account-panel offer-card lender-listing">
+            <div class="lender-listing-top">
+                {{ mark() }}
+                <span class="loan-state state-approved">Approved Lender</span>
+            </div>
             <h2>{{ lender.name }}</h2>
             {{ location(lender) }}
             <p>{{ lender.description or "No description available." }}</p>

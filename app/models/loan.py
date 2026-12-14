@@ -36,6 +36,9 @@ class Loan(db.Model):
         nullable=True,
     )
 
+    collateral_description = db.Column(db.Text)
+    collateral_photo = db.Column(db.String(255))
+
     # Agreed loan terms
     principal = db.Column(db.Numeric(12, 2), nullable=False)
     monthly_interest_rate = db.Column(db.Numeric(7, 4), nullable=False)

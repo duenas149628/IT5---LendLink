@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload, selectinload
 
 from app.extensions import db
+from app.services.loan_limits import MAX_AMOUNT
 from app.models import Lender, Loan, Payment, PaymentAllocation, PaymentReversal, User
 from app.payments import payments
 from app.payments.forms import RecordPaymentForm, ReversePaymentForm
@@ -132,6 +133,9 @@ def record(loan_id):
             flash(str(error), "danger")
             return render_template(
                 "payments/record.html",
+        payment_limit=min(MAX_AMOUNT, sum(
+            item.amount_due - item.amount_paid for item in loan.installments
+        )),
                 loan=loan,
                 form=form,
             ), 400

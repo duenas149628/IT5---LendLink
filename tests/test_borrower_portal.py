@@ -774,6 +774,8 @@ def test_offering_details_displays_financial_terms(
     html = response.get_data(as_text=True)
 
     assert response.status_code == 200
+    assert 'min="5000.00"' in html and 'max="50000.00"' in html
+    assert 'min="3"' in html and 'max="12"' in html
     assert "Loan Offering Details" in html
     assert "Personal Loan" in html
     assert "Test Lender" in html
@@ -2368,3 +2370,40 @@ def test_finalization_other_borrower_cannot_view_repayment_data(
     assert b"Next Unpaid Installment" not in response.data
     assert b"Outstanding Balance" not in response.data
     assert b"Payment History" not in response.data
+
+
+def test_private_collateral(app, session, active_offering, active_loan, tmp_path, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+
+    monkeypatch.setattr(app, "instance_path", str(tmp_path))
+    client = app.test_client()
+    loan = session.get(Loan, active_loan["loan_id"])
+    login_as(client, loan.borrower.user_id)
+    url = f"/borrower/offerings/{active_offering}/confirm"
+    assert client.post(url, data=b"x" * (6 * 1024**2 + 1),
+                       content_type="application/x-www-form-urlencoded").status_code == 413
+    data = security_preview_tokens(client, active_offering)
+    data["collateral_photo"] = (BytesIO(b"invalid"), "bike.jpg")
+    assert client.post(url, data=data).status_code == 302
+    assert not session.query(Loan).filter_by(loan_offering_id=active_offering).count()
+
+    data = security_preview_tokens(client, active_offering)
+    photo = BytesIO()
+    Image.new("RGB", (100, 100)).save(photo, "PNG")
+    photo.seek(0)
+    data.update(collateral_description="Red motorcycle", collateral_photo=(photo, "bike.png"))
+    assert client.post(url, data=data).status_code == 302
+    item = session.query(Loan).filter_by(loan_offering_id=active_offering).one()
+    borrower = f"/borrower/loans/{item.id}"
+    owner = f"/owner/applications/{item.id}"
+    query = "?photo=collateral"
+    assert b"Red motorcycle" in client.get(borrower).data
+    assert client.get(borrower + query).mimetype == "image/jpeg"
+    assert client.get(owner + query).status_code == 403
+    from flask import g
+    g.pop("_login_user", None)
+    login_as(client, item.lender.owner_user_id)
+    assert b"Red motorcycle" in client.get(owner).data
+    assert client.get(owner + query).mimetype == "image/jpeg"
+    assert client.get(borrower + query).status_code == 403

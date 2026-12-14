@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% from "_lender_identity.html" import heading, mark %}
 
 {% block title %}Lender profile | LendLink{% endblock %}
 
 {% block content %}
-<a href="{{ url_for('lender.dashboard') }}">Back to dashboard</a>
+<div class="lender-editor mx-auto">
+<a class="application-back mb-3" href="{{ url_for('lender.dashboard') }}">← Back to dashboard</a>
 
-<h1 class="h2 my-4">Lender profile</h1>
+{{ heading("Lender profile", "Update the business details borrowers see when browsing loan offers.") }}
 
 <form method="post" class="card shadow-sm">
     <div class="card-body">
@@ -31,4 +33,5 @@
         {{ form.submit(class="btn btn-primary") }}
     </div>
 </form>
+</div>
 {% endblock %}

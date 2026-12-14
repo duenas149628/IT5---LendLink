@@ -1,14 +1,16 @@
+{% from "_lender_identity.html" import mark %}
 {% from "_dashboard.html" import icon, metrics %}
 {% from "_business_location.html" import location %}
 <section class="business mb-5">
     <header class="business-head">
         <div>
-            <span class="business-state">✓ Approved</span>
+            <div class="lender-identity">{{ mark() }} <span class="business-state">✓ Approved</span></div>
             <h2>{{ lender.name }}</h2>
             {% if lender.description %}<p>{{ lender.description }}</p>{% endif %}
             {% if checked_id == lender.id %}
                 <small>Last checked: {{ checked_at.strftime('%b %d, %Y at %I:%M:%S %p') }} PHT</small>
             {% endif %}
+            {% if lender.business_address %}{{ location(lender) }}{% endif %}
         </div>
         {% if lender.business_address %}
         <a class="btn btn-light" href="{{ url_for('lender.create_offering', lender_id=lender.id) }}">＋ Create loan offering</a>
@@ -16,9 +18,7 @@
         <a class="btn btn-light" href="{{ url_for('lender.profile', lender_id=lender.id) }}">Add business address →</a>
         {% endif %}
     </header>
-    {% if lender.business_address %}
-        {{ location(lender) }}
-    {% else %}
+    {% if not lender.business_address %}
         <p class="alert alert-warning mt-3">Add your business address in Manage Profile before creating a new loan offering.</p>
     {% endif %}
     {{ metrics([

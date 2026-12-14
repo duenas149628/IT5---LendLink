@@ -366,3 +366,192 @@ body {
     .borrower-home .stat-offers { grid-column: 1/-1; grid-row: 1; }
     .borrower-home .stat-alert { grid-column: 1/-1; }
 }
+
+#collateral-viewer::backdrop { background: rgb(0 0 0 / 75%); }
+#collateral-viewer img {
+    display: block;
+    margin: auto;
+    max-width: 92vw;
+    max-height: calc(92dvh - 4rem);
+    object-fit: contain;
+}
+
+/* Size numeric controls together with their currency and unit labels. */
+.input-group:has(input[type=number]),
+input.form-control[type=number]:not(.input-group > *) {
+    max-width: 18rem;
+}
+.input-group:has(input[name*="term_months"], input[name="monthly_interest_rate"]),
+input[type=number]:is([name*="term_months"], [name="monthly_interest_rate"]):not(.input-group > *) {
+    max-width: 12rem;
+}
+
+/* Shared presentation for forms, records and reports. */
+body.bg-light { --bs-light-rgb: 245,248,252; --bs-body-color: #172f4d; color: #172f4d; }
+main.container {
+    --bs-border-color: #dce5ef;
+    --bs-secondary-color: #52677e;
+    --bs-primary: #115ac3;
+    --bs-box-shadow-sm: 0 3px 10px rgb(21 52 88 / 5%);
+}
+main :is(h1, h2, h3, h4, h5) { letter-spacing: -.022em; font-weight: 650; }
+main .card {
+    --bs-card-border-color: #dce5ef;
+    --bs-card-border-radius: 1rem;
+    --bs-card-inner-border-radius: calc(1rem - 1px);
+    --bs-card-spacer-x: clamp(1rem, 2vw, 1.5rem);
+    --bs-card-spacer-y: 1.25rem;
+    --bs-card-cap-padding-x: var(--bs-card-spacer-x);
+    --bs-card-cap-padding-y: 1rem;
+    --bs-card-cap-bg: #f8faff;
+    box-shadow: var(--bs-box-shadow-sm);
+    min-width: 0;
+}
+main .form-label { font-weight: 600; font-size: .92rem; }
+main :is(.form-control, .form-select, .input-group-text) {
+    --bs-border-radius: .55rem;
+    padding-block: .55rem;
+}
+main .input-group-text { background: #f3f7fc; color: #415975; }
+main .btn { --bs-btn-font-weight: 600; --bs-btn-border-radius: .55rem; }
+main .btn:not(.btn-sm, .btn-link) { --bs-btn-padding-y: .55rem; --bs-btn-padding-x: 1rem; }
+main .table {
+    --bs-table-border-color: #e2e9f2;
+    --bs-table-striped-bg: #f8fafd;
+    font-variant-numeric: tabular-nums;
+}
+main .table:not(.table-sm) > :not(caption) > * > * { padding: .85rem 1rem; }
+main .table thead { font-size: .875rem; }
+main .table thead:not([class]) { --bs-table-bg: #eef4fb; --bs-table-color: #3d5570; }
+
+/* Application details */
+.application-detail { max-width: 1100px; }
+.application-back { display: inline-flex; gap: .5rem; font-size: .92rem; font-weight: 600; text-decoration: none; }
+.application-back:hover { text-decoration: underline; }
+.application-heading, .collateral-panel.card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.application-heading { margin: 1.25rem 0 1.5rem; }
+.application-heading .business-location { margin: 0; max-width: 45%; }
+.loan-state {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .35rem .8rem;
+    border-radius: 2rem;
+    color: #1857ab;
+    background: #e0eeff;
+    font-size: .85rem;
+    font-weight: 650;
+}
+.loan-state::before { content: ""; width: .46rem; height: .46rem; border-radius: 50%; background: currentColor; }
+.state-pending { background: #fff0cc; color: #885008; }
+.state-approved, .state-active { background: #dcf6ed; color: #09684f; }
+.state-rejected { background: #ffe6ea; color: #a32740; }
+.application-detail .repayment-estimate {
+    background: linear-gradient(110deg, #103965, #1155ac);
+    border: 0;
+    color: white;
+}
+.repayment-estimate h2 { font-size: 1rem; color: white; }
+.estimate-values { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.estimate-values > div + div { border-left: 1px solid #ffffff45; padding-left: 2rem; }
+.estimate-values dt { color: #dbeaff; font-weight: 500; font-size: .9rem; }
+.estimate-values dd {
+    font-size: clamp(1.16rem, 2vw, 1.65rem);
+    font-weight: 650;
+    margin: .2rem 0 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+.application-detail dl.row { font-size: .94rem; row-gap: .7rem; }
+.application-detail dl.row dt { font-weight: 500; color: #52677e; }
+.application-detail dl.row dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.application-actions { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; }
+.application-actions > .card.mt-4 { margin-top: 1rem !important; }
+.application-actions .card-body, .application-actions form { display: flex; flex-direction: column; }
+.application-actions form { flex: 1; }
+.application-actions .btn { align-self: flex-start; }
+.application-actions form > .mb-3 { flex: 1; }
+.application-actions textarea { min-height: 8rem; }
+.application-actions p, .application-detail section > p:last-child { font-size: .92rem; color: #52677e; }
+.application-detail section > p:last-child { margin: 0; }
+.collateral-copy { min-width: 0; overflow-wrap: anywhere; }
+.collateral-copy p { white-space: pre-line; }
+.collateral-thumb {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-shrink: 0;
+    border: 1px solid #d8e4f4;
+    border-radius: .8rem;
+    padding: .4rem 1rem .4rem .4rem;
+    background: #f5f9ff;
+    font-size: .9rem;
+    color: #115ac3;
+    font-weight: 600;
+    cursor: zoom-in;
+}
+.collateral-thumb:hover { background: #e9f2ff; border-color: #80adeb; }
+.collateral-thumb img { width: 7.5rem; height: 5rem; object-fit: contain; border-radius: .5rem; background: white; }
+@media (max-width: 991px) {
+    .application-actions { grid-template-columns: minmax(0,1fr); gap: 0; }
+    .application-actions textarea { min-height: 5rem; }
+}
+@media (max-width: 767px) {
+    .application-heading, .collateral-panel.card { flex-direction: column; align-items: flex-start; }
+    .application-heading .business-location { max-width: 100%; }
+    .estimate-values { grid-template-columns: 1fr; gap: .6rem; }
+    .estimate-values > div { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+    .estimate-values > div + div { border: 0; padding: 0; }
+    .estimate-values dd { text-align: right; }
+    .collateral-thumb { max-width: 100%; }
+}
+@media (max-width: 575px) {
+    .application-detail dl.row { row-gap: .1rem; }
+    .application-detail dl.row dd:not(:last-child) { margin-bottom: .65rem; }
+}
+
+/* Lender identity across the directory, business dashboard and editors. */
+.lender-editor { max-width: 960px; }
+.lender-heading { margin-bottom: 1.5rem; padding: clamp(1.25rem, 3vw, 2rem); }
+.lender-identity, .lender-listing-top { display: flex; align-items: center; gap: 1rem; }
+.lender-identity, .business-head > div, .lender-listing { min-width: 0; overflow-wrap: anywhere; }
+.lender-mark {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 3rem;
+    width: 3rem;
+    height: 3rem;
+    border-radius: .9rem;
+    background: #e8f1ff;
+    color: #145aba;
+}
+.business-head .lender-mark, .account-banner .lender-mark {
+    background: rgb(255 255 255 / 14%);
+    border: 1px solid rgb(255 255 255 / 25%);
+    color: white;
+}
+.business-head .business-location {
+    margin: 1rem 0 0;
+    color: #e2efff;
+    border-top: 1px solid rgb(255 255 255 / 22%);
+    padding-top: 1rem;
+}
+.lender-listing-top { justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+.lender-listing .business-location {
+    background: #f5f8fc;
+    padding: .85rem;
+    border-radius: .75rem;
+}
+.lender-listing:focus-within, .lender-listing:hover {
+    border-color: #a3c5ef;
+    box-shadow: 0 8px 24px rgb(18 60 112 / 9%);
+}
+@media (max-width: 575px) {
+    .lender-heading .lender-identity { flex-direction: column; align-items: flex-start; }
+}

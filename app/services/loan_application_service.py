@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
+from app.services.collateral import save_photo
 from app.models import User, BorrowerProfile, Loan
 from app.services.loan_offering_service import (
     validate_loan_application,
@@ -57,6 +58,8 @@ def submit_loan_application(
     requested_amount,
     term_months: int,
     submission_nonce: str | None = None,
+    collateral_description=None,
+    collateral_photo=None,
 ) -> Loan:
     """Submit a loan application for an authenticated borrower."""
 
@@ -120,7 +123,11 @@ def submit_loan_application(
         )
 
         # Copy the offering terms into the application.
+        description = (collateral_description or "").strip()
+        if len(description) > 1000:
+            raise ValueError("Use at most 1,000 characters for collateral.")
         loan = Loan(
+            collateral_description=description or None,
             borrower_profile_id=borrower.id,
             lender_id=offering.lender_id,
             loan_offering_id=offering.id,
@@ -134,7 +141,15 @@ def submit_loan_application(
         )
 
         db.session.add(loan)
-        db.session.commit()
+        path = save_photo(collateral_photo)
+        try:
+            if path:
+                loan.collateral_photo = path.name
+            db.session.commit()
+        except Exception:
+            if path:
+                path.unlink(missing_ok=True)
+            raise
 
         return loan
 

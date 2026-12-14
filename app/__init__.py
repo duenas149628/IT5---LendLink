@@ -1,5 +1,5 @@
 
-from flask import Flask, redirect, render_template, url_for
+from flask import Flask, request, redirect, render_template, url_for
 from flask_login import current_user
 from app.payments import payments as payments_blueprint
 from config import Config
@@ -32,6 +32,13 @@ def create_app(config_class=Config):
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
+
+    # Limit multipart data before CSRF validation reads the form.
+    @app.before_request
+    def limit_application_upload():
+        if request.endpoint == "borrower.confirm_application":
+            request.max_content_length = min(request.max_content_length or 6 * 1024**2, 6 * 1024**2)
+
     csrf.init_app(app)
 
     login_manager.login_view = "auth.login"

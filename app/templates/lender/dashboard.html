@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% from "_lender_identity.html" import heading, mark %}
 {% from "_business_location.html" import location %}
 
 {% block title %}Lender dashboard | LendLink{% endblock %}
@@ -16,6 +17,7 @@
     <section class="account-panel mb-4">
         <div class="account-banner">
             <div class="d-flex align-items-center flex-wrap gap-3 mb-3">
+                {{ mark() }}
                 <h2 class="mb-0">{{ lender.name }}</h2>
                 <span class="review-state {{ lender.status }}">{{ lender.status | title }}</span>
             </div>

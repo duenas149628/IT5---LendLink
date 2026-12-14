@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% from "_lender_identity.html" import heading, mark %}
 {% from "_business_location.html" import location %}
 
 {% block title %}Review lender | LendLink{% endblock %}
@@ -13,11 +14,7 @@
             Back to administrator dashboard
         </a>
 
-        <h1 class="h3">Lender registration review</h1>
-
-        <p class="text-muted">
-            Review the lending business information and registration status.
-        </p>
+        {{ heading("Lender registration review", lender.name) }}
     </div>
 
     <div class="card shadow-sm mb-4">

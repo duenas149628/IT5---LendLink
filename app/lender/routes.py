@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 
+from app.services.collateral import serve_photo
 from app.extensions import db
 from app.lender import lender
 from app.lender.forms import (
@@ -242,7 +243,10 @@ def application(loan_id):
     if not current_user.is_active or not current_user.has_role(User.ROLE_OWNER):
         abort(403)
 
-    return render_application(owned_loan_or_404(loan_id))
+    loan = owned_loan_or_404(loan_id)
+    if request.args.get("photo") == "collateral":
+        return serve_photo(loan)
+    return render_application(loan)
 
 
 @lender.post("/applications/<int:loan_id>/approve")

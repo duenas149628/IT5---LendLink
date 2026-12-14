@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% from "_lender_identity.html" import heading, mark %}
 {% from "_business_location.html" import location %}
 
 {% block title %}Loan offerings | LendLink{% endblock %}
@@ -12,27 +13,23 @@
         Back to dashboard
     </a>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div>
-            <h1 class="h2 mb-1">Loan offerings</h1>
-            <p class="text-muted mb-0">{{ lender.name }}</p>
-            {{ location(lender) }}
-        </div>
+    {% call heading("Loan offerings", lender.name) %}
 
         {% if lender.business_address %}
         <a href="{{ url_for('lender.create_offering', lender_id=lender.id) }}"
-           class="btn btn-primary">
+           class="btn btn-light">
             Create loan offering
         </a>
         {% else %}
-        <a class="btn btn-primary" href="{{ url_for('lender.profile', lender_id=lender.id) }}">Add business address</a>
+        <a class="btn btn-light" href="{{ url_for('lender.profile', lender_id=lender.id) }}">Add business address</a>
         {% endif %}
-    </div>
+    {% endcall %}
+    {{ location(lender) }}
 </div>
 
 {% if offerings %}
 
-<div class="card shadow-sm">
+<div class="card shadow-sm overflow-hidden">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">

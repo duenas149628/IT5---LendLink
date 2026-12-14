@@ -163,7 +163,7 @@
                         min=offering.minimum_term_months,
                         max=offering.maximum_term_months,
                         step="1",
-                        placeholder="Enter number of months"
+                        placeholder="Months"
                     ) }}
 
                     <div class="form-text">
@@ -320,6 +320,7 @@
             <!-- APPLICATION CONFIRMATION -->
             {% if (current_user.borrower_profile.address or '')|trim %}
             <form method="POST"
+                  enctype="multipart/form-data"
                   action="{{ url_for('borrower.confirm_application', offering_id=offering.id) }}">
 
                 <input type="hidden"
@@ -329,6 +330,22 @@
                 <input type="hidden"
                        name="preview_token"
                        value="{{ preview_token }}">
+
+                <fieldset class="mb-4 border-top pt-3">
+                    <legend class="h5">Collateral (optional)</legend>
+                    <label for="collateral_description" class="form-label">Item description</label>
+                    <textarea id="collateral_description" name="collateral_description"
+                              rows="2" maxlength="1000" class="form-control mb-3"
+                              placeholder="For example, a black 2023 Honda Click 125i"></textarea>
+                    <label for="collateral_photo" class="form-label">Photo (optional)</label>
+                    <input id="collateral_photo" name="collateral_photo" type="file"
+                           class="form-control" accept="image/jpeg,image/png,image/webp"
+                           aria-describedby="photo-help">
+                    <div class="form-text" id="photo-help">
+                        Take or choose one photo (JPEG, PNG or WebP, up to 5 MB and 25 MP).
+                        Leave out bank cards, account details and PINs.
+                    </div>
+                </fieldset>
 
                 <div class="form-check mb-3">
 

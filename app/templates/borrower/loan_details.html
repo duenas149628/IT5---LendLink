@@ -14,7 +14,6 @@
     </a>
 
     <h2>Loan Details #{{ loan.id }}</h2>
-
     <p class="text-muted mb-4">
         Monitor your loan information and repayments.
     </p>
@@ -23,7 +22,7 @@
 
     <div class="card shadow-sm mb-4">
 
-        <div class="card-header bg-primary text-white">
+        <div class="card-header">
             <h5 class="mb-0">Loan Information</h5>
         </div>
 
@@ -123,6 +122,9 @@
         </div>
 
     </div>
+
+    {% set photo_endpoint = "borrower.loan_details" %}
+    {% include "_collateral.html" %}
 
     <!-- LOAN DISBURSEMENT -->
 

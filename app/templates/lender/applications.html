@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% from "_dashboard.html" import page_header, terms, icon %}
+{% from "_lender_identity.html" import heading, mark %}
+{% from "_dashboard.html" import terms, icon %}
 {% block title %}Loan applications | LendLink{% endblock %}
 {% block content %}
 <div class="account-view portfolio catalog owner-view records mx-auto">
-    {{ page_header("Loan applications", lender.name) }}
+    <a class="catalog-back" href="{{ url_for('lender.dashboard') }}">← Back to Dashboard</a>
+    {{ heading("Loan applications", lender.name) }}
     {% for loan in applications %}
     <article class="account-panel record">
         <div>

@@ -193,6 +193,11 @@ def test_owner_can_create_offering(
 
     path = f"/owner/lenders/{lender_id}/offerings/create"
 
+    html = client.get(path).get_data(as_text=True)
+    assert 'step="0.0001"' in html and 'max="999.9999"' in html
+    assert 'step="0.01"' in html and 'min="0.01"' in html
+    assert 'max="120"' in html and 'min="1"' in html
+
     data = valid_form_data()
     data["csrf_token"] = form_token(client, path)
 
