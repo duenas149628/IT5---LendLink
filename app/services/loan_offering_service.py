@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import select
 
 from app.extensions import db
-from app.models import Lender, LoanOffering
+from app.models import Lender, Loan, LoanOffering
 from app.services.authorization_service import require_lender_access
 from app.services.loan_calculator import calculate_loan
 from app.services.loan_limits import (
@@ -284,6 +284,30 @@ def set_loan_offering_status(
 
         return offering
 
+    except Exception:
+        db.session.rollback()
+        raise
+
+
+def delete_unused_offering(offering_id: int, actor_user_id: int) -> None:
+    try:
+        # Application submission locks the same offering before creating a loan.
+        offering = db.session.get(LoanOffering, offering_id, with_for_update=True)
+        if offering is None:
+            raise ValueError("Loan offering not found.")
+        require_lender_access(actor_user_id, offering.lender_id)
+
+        application = db.session.scalar(
+            select(Loan.id)
+            .where(Loan.loan_offering_id == offering_id)
+            .limit(1)
+            .with_for_update()
+        )
+        if application is not None:
+            raise ValueError("Offerings with applications cannot be deleted.")
+
+        db.session.delete(offering)
+        db.session.commit()
     except Exception:
         db.session.rollback()
         raise

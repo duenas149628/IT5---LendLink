@@ -126,6 +126,16 @@
 
                             {% endif %}
 
+                            {% if offering.id not in used_ids %}
+                            <form method="POST"
+                                  action="{{ url_for('lender.delete_offering', offering_id=offering.id) }}"
+                                  data-name="{{ offering.name }}"
+                                  onsubmit="return confirm('Permanently delete “' + this.dataset.name + '”? This cannot be undone.');">
+                                {{ status_form.csrf_token(id="csrf_delete_" ~ offering.id) }}
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                            {% endif %}
+
                         </div>
                     </td>
                 </tr>
@@ -157,6 +167,7 @@
 
 <div class="alert alert-info mt-4">
     <strong>Important:</strong>
+    Only offerings with no applications can be deleted.
     Changes to loan offerings apply to future loan applications.
     Existing loan applications and repayment schedules are not
     automatically modified.

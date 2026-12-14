@@ -252,6 +252,40 @@ def test_owner_can_update_offering(
     assert session.query(LoanOffering).count() == 1
 
 
+def test_delete_unused_offering(app, session, active_loan, offering, other_offering):
+    client = signed_in(app, active_loan["owner_user_id"])
+    listing = f"/owner/lenders/{offering.lender_id}/offerings"
+    offering_id = offering.id
+    path = f"/owner/offerings/{offering_id}/delete"
+    assert path in client.get(listing).text
+    assert client.get(path).status_code == 405
+    assert client.post(path).status_code == 400
+    data = {"csrf_token": form_token(client, listing)}
+    other_path = f"/owner/offerings/{other_offering.id}/delete"
+    assert client.post(other_path, data=data).status_code == 404
+    assert client.post(path, data=data).status_code == 302
+    assert session.get(LoanOffering, offering_id) is None
+
+
+def test_application_blocks_delete_even_from_stale_page(
+    app, session, active_loan, offering
+):
+    client = signed_in(app, active_loan["owner_user_id"])
+    listing = f"/owner/lenders/{offering.lender_id}/offerings"
+    offering_id = offering.id
+    path = f"/owner/offerings/{offering_id}/delete"
+    token = form_token(client, listing)
+    loan = session.get(Loan, active_loan["loan_id"])
+    loan.loan_offering_id = offering_id
+    session.commit()
+
+    assert path not in client.get(listing).text
+    response = client.post(path, data={"csrf_token": token}, follow_redirects=True)
+    assert "cannot be deleted" in response.text
+    assert session.get(LoanOffering, offering_id) is not None
+    assert session.get(Loan, active_loan["loan_id"]).loan_offering_id == offering_id
+
+
 def test_owner_can_deactivate_offering(
     app, session, active_loan, offering
 ):

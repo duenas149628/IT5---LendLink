@@ -6,10 +6,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.lender import lender
 from app.lender.forms import LoanOfferingForm, LoanOfferingStatusForm
-from app.models import Lender, LoanOffering, User
+from app.models import Lender, Loan, LoanOffering, User
 from app.services.authorization_service import approved_lender_scope
 from app.services.loan_offering_service import (
     create_loan_offering,
+    delete_unused_offering,
     update_loan_offering,
     set_loan_offering_status,
 )
@@ -77,6 +78,11 @@ def offerings(lender_id):
         "lender/offerings.html",
         lender=owned_lender,
         offerings=loan_offerings,
+        used_ids=set(db.session.scalars(
+            db.select(Loan.loan_offering_id)
+            .where(Loan.lender_id == lender_id, Loan.loan_offering_id.is_not(None))
+            .distinct()
+        )),
         status_form=LoanOfferingStatusForm(),
     )
 
@@ -190,6 +196,28 @@ def edit_offering(offering_id):
         )
 
     return render_page()
+
+
+@lender.post("/offerings/<int:offering_id>/delete")
+@login_required
+def delete_offering(offering_id):
+    require_owner()
+    lender_id = owned_offering_or_404(offering_id).lender_id
+    if not LoanOfferingStatusForm().validate_on_submit():
+        abort(400)
+
+    try:
+        delete_unused_offering(offering_id, current_user.id)
+    except PermissionError:
+        abort(404)
+    except ValueError as error:
+        flash(str(error), "danger")
+    except SQLAlchemyError:
+        flash("The offering could not be deleted. Please try again.", "danger")
+    else:
+        flash("Loan offering deleted successfully.", "success")
+
+    return redirect(url_for("lender.offerings", lender_id=lender_id))
 
 
 def change_offering_status(offering_id, is_active):
